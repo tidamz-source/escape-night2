@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atelier Donjons</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+/* Atelier de nuit : outils à gauche, la carte au centre, l'inspecteur à droite */
+:root {
+  --ink: #121019; --panel: #1b1826; --panel2: #24202f; --line: #353047; --fg: #ebe7f5; --mute: #9a93ae;
+  --accent: #ffd45c; --accent-ink: #2a2006; --ok: #5fe0a0; --danger: #ff6b6b;
+  --c-wall: #ff4646; --c-water: #3a86ff; --c-exit: #ffe14a; --c-door: #5fe0a0; --c-arr: #c38bff; --c-poly: #ff5fb0; --c-base: #36e0ff;
+  --f-pix: "Silkscreen", "IBM Plex Mono", monospace; --f-ui: "IBM Plex Sans", system-ui, sans-serif; --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+html, body { margin: 0; height: 100%; background: var(--ink); color: var(--fg); font: 13px/1.4 var(--f-ui); overflow: hidden }
+button, input, select, textarea { font: inherit; color: inherit }
+#app { display: grid; grid-template-columns: 252px minmax(0, 1fr) 272px; grid-template-rows: 46px minmax(0, 1fr); height: 100vh }
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--line); min-width: 0 }
+header h1 { font: 14px var(--f-pix); color: var(--accent); margin: 0 6px 0 0; white-space: nowrap }
+header .doc { font: 12px var(--f-mono); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
+header .sp { flex: 1 }
+.btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 5px 10px; cursor: pointer; white-space: nowrap }
+.btn:hover { border-color: var(--mute) }
+.btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600 }
+.btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
+.btn.dan { color: var(--danger) }
+.btn:disabled { opacity: .4; cursor: default }
+aside { background: var(--panel); overflow-y: auto; min-height: 0 }
+#left { border-right: 1px solid var(--line); padding: 10px }
+#right { border-left: 1px solid var(--line); padding: 12px }
+.sect { font: 10px var(--f-pix); color: var(--mute); letter-spacing: .06em; margin: 14px 0 6px }
+.sect:first-child { margin-top: 0 }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 5px }
+.modes .btn { text-align: left; padding: 6px 8px }
+.modes .btn kbd { float: right; font: 10px var(--f-mono); opacity: .6 }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 5px 0 }
+.lib { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px }
+.lib .it { background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 3px; cursor: grab; display: grid; place-items: center; aspect-ratio: 1; position: relative; overflow: hidden }
+.lib .it.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) }
+.lib .it img { max-width: 92%; max-height: 74%; image-rendering: pixelated; pointer-events: none }
+.lib .it span { position: absolute; bottom: 1px; left: 2px; right: 2px; font: 9px var(--f-mono); color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center }
+.lib .it .rm { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 5px; border: 0; background: rgba(18,16,25,.85); color: var(--danger); font-size: 11px; line-height: 18px; padding: 0; cursor: pointer; opacity: 0; transition: opacity .15s }
+.lib .it:hover .rm, .lib .it:focus-within .rm { opacity: 1 }
+@media (hover: none) { .lib .it .rm { opacity: 1 } }
+.lib .it.new::after { content: "nouveau"; position: absolute; top: 2px; right: 2px; font: 8px var(--f-mono); background: var(--ok); color: #062; padding: 0 3px; border-radius: 3px }
+#libcat { width: 100% }
+#stage { position: relative; overflow: hidden; background: #0b0a10; min-width: 0; min-height: 0 }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none }
+#hud { position: absolute; left: 10px; bottom: 10px; font: 11px var(--f-mono); color: var(--mute); background: rgba(18,16,25,.8); padding: 4px 8px; border-radius: 6px; pointer-events: none }
+#toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 6px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none }
+#toast.show { opacity: 1 }
+.field { display: grid; gap: 3px; margin: 8px 0 }
+.field label { font-size: 11px; color: var(--mute) }
+.field input, .field select, .field textarea { background: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; width: 100% }
+.field textarea { min-height: 60px; resize: vertical }
+.chk { display: flex; gap: 7px; align-items: center; margin: 6px 0 }
+.small { font-size: 11px; color: var(--mute) }
+.legend { display: grid; gap: 3px; font-size: 11px; color: var(--mute) }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px }
+dialog { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; padding: 18px; width: min(560px, 92vw); max-height: 86vh; overflow: auto }
+dialog::backdrop { background: rgba(0,0,0,.6) }
+dialog h2 { font: 14px var(--f-pix); color: var(--accent); margin: 0 0 10px }
+dialog .list { display: grid; gap: 6px; margin: 6px 0 14px }
+dialog .list .btn { text-align: left; display: flex; justify-content: space-between; gap: 10px }
+dialog .list .btn small { color: var(--mute) }
+.warn { color: var(--danger); font-size: 12px }
+.lib { grid-template-columns: repeat(3, 1fr) }
+header select.btn { padding: 5px 8px }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Atelier Donjons</h1>
+    <select id="selD" class="btn" aria-label="Donjon"></select>
+    <span class="doc" id="docname"></span>
+    <span class="sp"></span>
+    <button class="btn" id="bUndo" title="Ctrl+Z">↶</button><button class="btn" id="bRedo" title="Ctrl+Maj+Z">↷</button>
+    <button class="btn" id="bReset" title="Repartir du donjon du jeu">Recharger depuis le jeu</button>
+    <button class="btn pri" id="bExport">Exporter le zip</button>
+  </header>
+  <aside id="left">
+    <div class="sect">Vue</div>
+    <div class="modes" id="modes"></div>
+    <p class="small" id="hint" style="margin:8px 0 0"></p>
+    <div id="leftmode"></div>
+    <div class="sect">Affichage</div>
+    <label class="chk"><input type="checkbox" id="vCol" checked> Collisions des tuiles</label>
+    <label class="chk"><input type="checkbox" id="vGrid"> Grille 16 px</label>
+    <label class="chk"><input type="checkbox" id="vSnap" checked> Aimant 8 px <span class="small">(Maj = libre)</span></label>
+  </aside>
+  <main id="stage"><canvas id="cv"></canvas><div id="hud"></div><div id="toast"></div></main>
+  <aside id="right"><div id="insp"></div></aside>
+</div>
+<input type="file" id="fileImp" accept="image/*" multiple hidden>
+<input type="file" id="filePaint" accept="image/*" hidden>
+
+<script>
+'use strict';
+// Atelier Donjons : plan des salles, liens, tuiles, fonds peints et entités des 6 donjons.
+// État d'origine : tools/donjons/base/<id>.json (relevé par extract.js) ; retouches publiées : assets/donjons/<id>/donjon.json
+const ROOT = '../../', TS = 16, RW = 30, RH = 17, W = RW * TS, H = RH * TS;
+const $ = id => document.getElementById(id);
+const DONJONS = [['cave', 'La Grotte des lucioles'], ['bois', 'Le Bois des murmures'], ['mines', 'Les Mines'], ['temple', 'Le Temple'], ['tower', 'La Tour'], ['castle', 'Le Château de Minuit']];
+const TILES = [['_', 'Sol', '#3a3a48'], ['W', 'Mur', '#ff4646'], ['~', 'Eau', '#3a86ff'], ['v', 'Gouffre', '#000000'], ['k', 'Pilier', '#ff9c1a'], ['m', 'Mousse', '#4fa860'], ['s', 'Rocher', '#c06060']];
+const SOLIDC = new Set(['#', '~', 'W', 's', 'k', 'v', 'P', 'T', 'h', 'q']);
+const LINK_TYPES = [['open', 'Passage ouvert'], ['key', 'Porte à petite clé'], ['big', 'Porte à grande clé (boss)'], ['crack', 'Mur fissuré (bombe)'], ['arena', 'Herse d\'arène'], ['seal', 'Sceau'], ['code', 'Mécanisme du jeu (code)'], ['none', 'Pas de passage']];
+const LIB = {
+  'Monstres': ['Bat', 'BigBat', 'Crow', 'Gargoyle', 'Crab', 'CrystalSpider', 'Eel', 'Raccoon', 'Boar', 'Gnome', 'Shadow', 'SkeletonKnight', 'Squirrel', 'Wisp', 'BigWisp', 'BigCrow', 'BigGargoyle', 'GiantCrab', 'GiantRaccoon', 'MidnightKnight', 'BlackGuard'],
+  'Boss': ['GreatShadow', 'GreatOwl', 'IronMole', 'WhirlQueen', 'IronKnight', 'MidnightKing'],
+  'Objets': ['Pot', 'Bush', 'Barrel', 'Chest', 'KeyPickup', 'Block', 'Brazier', 'Torch', 'Sign', 'Plate', 'Crystal', 'HealSpring', 'Boulder'],
+};
+const NOMS = { Pot: 'Pot', Bush: 'Buisson', Barrel: 'Tonneau', Chest: 'Coffre', KeyPickup: 'Clé au sol', Block: 'Bloc à pousser', Brazier: 'Brasero', Torch: 'Torche', Sign: 'Panneau', Plate: 'Dalle', Crystal: 'Cristal', HealSpring: 'Source de soin', Boulder: 'Rocher', Bat: 'Chauve-souris', BigBat: 'Grande chauve-souris', Crow: 'Corbeau', Gargoyle: 'Gargouille', Crab: 'Crabe', CrystalSpider: 'Araignée de cristal', Eel: 'Anguille', Raccoon: 'Raton', Boar: 'Sanglier', Gnome: 'Gnome', Shadow: 'Ombre', SkeletonKnight: 'Chevalier squelette', Squirrel: 'Écureuil', Wisp: 'Feu follet', BigWisp: 'Grand feu follet', BigCrow: 'Grand corbeau', BigGargoyle: 'Grande gargouille', GiantCrab: 'Crabe géant', GiantRaccoon: 'Raton géant', MidnightKnight: 'Chevalier de Minuit', BlackGuard: 'Garde noir', GreatShadow: 'La Grande Ombre', GreatOwl: 'Le Grand Hibou', IronMole: 'La Taupe de fer', WhirlQueen: 'La Reine des remous', IronKnight: 'Le Chevalier de fer', MidnightKing: 'Le Roi Minuit' };
+const FIXED = new Set(['Chest', 'KeyPickup', 'Block', 'Brazier', 'Torch', 'Sign', 'Decor', 'Plate', 'Crystal', 'HealSpring', 'Barrel', 'Boulder']);
+const GIVES = ['key', 'money', 'bigkey', 'bombs', 'heartpiece', 'potion', 'arrows'];
+
+let BASE = null, D = null, did = 'cave', view = 'plan', room = null, sel = null, brush = '_', placing = null, libCat = 'Monstres';
+let undo = [], redo = [];
+const ICONS = {}, IMGS = {}, MODELS = new Map(), PAINT_BLOBS = {};
+const cam = { z: 2, ox: 0, oy: 0 };
+const cv = $('cv'), cx = cv.getContext('2d');
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2400); };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const loadImg = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+const clone = o => JSON.parse(JSON.stringify(o));
+const snapOn = e => $('vSnap').checked && !(e && e.shiftKey);
+const sn = (v, e, g = 8) => snapOn(e) ? Math.round(v / g) * g : Math.round(v);
+
+// ---------- stockage (brouillons par donjon, images importées) ----------
+function idb() { return new Promise((ok, ko) => { const r = indexedDB.open('atelier-donjons', 1); r.onupgradeneeded = () => { r.result.createObjectStore('docs'); r.result.createObjectStore('blobs'); }; r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); }
+async function put(st, k, v) { const d = await idb(); return new Promise(ok => { const tx = d.transaction(st, 'readwrite'); tx.objectStore(st).put(v, k); tx.oncomplete = ok; tx.onerror = ok; }); }
+async function get(st, k) { const d = await idb(); return new Promise(ok => { const r = d.transaction(st).objectStore(st).get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }); }
+async function del(st, k) { const d = await idb(); return new Promise(ok => { const tx = d.transaction(st, 'readwrite'); tx.objectStore(st).delete(k); tx.oncomplete = ok; tx.onerror = ok; }); }
+let saveT = 0;
+function autosave() { clearTimeout(saveT); saveT = setTimeout(() => put('docs', did, { D: clone(D), at: Date.now() }), 500); }
+function commit() { undo.push(JSON.stringify(D)); if (undo.length > 80) undo.shift(); redo = []; autosave(); }
+function doUndo() { if (!undo.length) return; redo.push(JSON.stringify(D)); D = JSON.parse(undo.pop()); fixSel(); render(); autosave(); }
+function doRedo() { if (!redo.length) return; undo.push(JSON.stringify(D)); D = JSON.parse(redo.pop()); fixSel(); render(); autosave(); }
+function fixSel() { sel = null; if (room && !D.rooms[room]) room = null; }
+
+// ---------- chargement ----------
+async function loadIcons() {
+  const meta = await fetch('icons/index.json').then(r => r.json());
+  await Promise.all(Object.entries(meta).map(async ([k, m]) => { try { ICONS[k] = Object.assign({ img: await loadImg('icons/' + k + '.png') }, m); } catch (e) {} }));
+  // pas d'icône (ex. anguille cachée sous l'eau, herse ouverte) : une pastille avec le nom
+  for (const k of ['Eel', 'Shutter', 'Fuse', 'Blade', 'BounceBlade', 'Cart', 'Cage', ...Object.values(LIB).flat()]) if (!ICONS[k]) { const c = document.createElement('canvas'); c.width = 40; c.height = 40; const g = c.getContext('2d'); g.fillStyle = '#2a2440'; g.beginPath(); g.arc(20, 20, 17, 0, 7); g.fill(); g.strokeStyle = '#c38bff'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#ebe7f5'; g.font = 'bold 12px IBM Plex Mono, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((NOMS[k] || k).slice(0, 3), 20, 21); const img = new Image(); img.src = c.toDataURL(); await new Promise(r => { img.onload = r; }); ICONS[k] = { img, w: 40, h: 40, ax: 20, ay: 36 }; }
+}
+async function loadModels() {
+  const list = [];
+  try { for (const m of await fetch(ROOT + 'assets/cartes/objets/index.json', { cache: 'no-store' }).then(r => r.json())) list.push(m); } catch (e) {}
+  for (const [src, nom] of [['assets/props/rock.png', 'Rocher'], ['assets/props/lamp.png', 'Réverbère'], ['assets/props/log.png', 'Bûche'], ['assets/deco/grave.png', 'Tombe'], ['assets/deco/glowshroom.png', 'Champignon'], ['assets/deco/stump.png', 'Souche']]) list.push({ src, nom, s: 0.5 });
+  await Promise.all(list.map(async m => { try { m.img = await loadImg(ROOT + m.src); MODELS.set(m.src, m); } catch (e) {} }));
+  const loc = await get('blobs', '_models'); if (loc) for (const m of loc) { try { m.img = await loadImg(URL.createObjectURL(m.blob)); m.isNew = true; MODELS.set(m.src, m); } catch (e) {} }
+}
+async function paintImg(key) {
+  if (!key) return null; if (IMGS[key] !== undefined) return IMGS[key];
+  IMGS[key] = null;
+  try { if (PAINT_BLOBS[key]) IMGS[key] = await loadImg(URL.createObjectURL(PAINT_BLOBS[key])); else IMGS[key] = await loadImg(key.startsWith('don_') ? `${ROOT}assets/donjons/${did}/${key}.png` : `${ROOT}assets/maps/${key}.png`); } catch (e) { IMGS[key] = null; }
+  return IMGS[key];
+}
+const paintKey = n => { const v = D.paint[n]; return v && v.code ? v.def : v || null; };
+// état d'origine + retouches publiées (moved / removed / added) → liste d'entités éditables
+function applyOV(base, ov) {
+  const S = clone(base);
+  if (!ov) return S;
+  for (const k of ['cols', 'rows', 'entry', 'boss', 'rooms', 'links', 'tiles']) if (ov[k]) S[k] = clone(ov[k]);
+  if (ov.paint) for (const [n, v] of Object.entries(ov.paint)) S.paint[n] = v;
+  for (const n of Object.keys(S.rooms)) {
+    const E = (ov.ents || {})[n] || {}, rm = new Set(E.removed || []), mv = E.moved || {};
+    S.ents[n] = (S.ents[n] || []).filter(e => !rm.has(e.key)).map(e => mv[e.key] ? Object.assign(e, { x: mv[e.key][0], y: mv[e.key][1] }) : e);
+    for (const a of E.added || []) S.ents[n].push(Object.assign({ cls: a.type }, a, { type: undefined }));
+    if (!S.tiles[n]) S.tiles[n] = blankTiles();
+  }
+  return S;
+}
+function blankTiles() { const t = []; for (let y = 0; y < RH; y++) { let r = ''; for (let x = 0; x < RW; x++) r += x < 2 || x > 27 || y < 2 || y > 14 ? 'W' : '_'; t.push(r); } return t; }
+async function openDonjon(id, fresh) {
+  did = id; $('selD').value = id; try { localStorage.setItem('atelier-donjons-last', id); } catch (e) {} undo = []; redo = []; sel = null; room = null; placing = null;
+  BASE = await fetch('base/' + id + '.json', { cache: 'no-store' }).then(r => r.json());
+  let ov = null; try { ov = await fetch(`${ROOT}assets/donjons/${id}/donjon.json`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null); } catch (e) {}
+  const draft = fresh ? null : await get('docs', id);
+  D = draft ? draft.D : applyOV(BASE, ov);
+  for (const [k, b] of Object.entries((await get('blobs', 'paint_' + id)) || {})) PAINT_BLOBS[k] = b;
+  for (const k of Object.keys(IMGS)) delete IMGS[k];
+  for (const n of Object.keys(D.rooms)) paintImg(paintKey(n));
+  $('docname').textContent = `${D.name} · ${Object.keys(D.rooms).length} salles` + (draft ? ' · brouillon' : ov ? ' · version du jeu retouchée' : ' · version d\'origine');
+  view = 'plan'; fitPlan(); render();
+}
+
+// ---------- vues ----------
+function resize() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; }
+const PW = 160, PH = 91; // une salle sur le plan
+function fitPlan() { resize(); const d = devicePixelRatio || 1, w = cv.width / d, h = cv.height / d; cam.z = Math.min(w / ((D.cols + 1) * PW), h / ((D.rows + 1) * PH)); cam.ox = -PW * 0.5; cam.oy = -PH * 0.5; }
+function fitRoom() { resize(); const d = devicePixelRatio || 1, w = cv.width / d, h = cv.height / d; cam.z = Math.min(w / (W + 40), h / (H + 40)); cam.ox = (W - w / cam.z) / 2; cam.oy = (H - h / cam.z) / 2; }
+const toW = (sx, sy) => ({ x: sx / cam.z + cam.ox, y: sy / cam.z + cam.oy });
+function evW(e) { const r = cv.getBoundingClientRect(); return toW(e.clientX - r.left, e.clientY - r.top); }
+function roomAt(cx0, cy0) { return Object.keys(D.rooms).find(n => D.rooms[n][0] === cx0 && D.rooms[n][1] === cy0); }
+function linkOf(a, b) { return D.links.find(L => (L.a === a && L.b === b) || (L.a === b && L.b === a)); }
+
+// ---------- dessin ----------
+function draw() {
+  const d = devicePixelRatio || 1; cx.setTransform(d, 0, 0, d, 0, 0); const w = cv.width / d, h = cv.height / d;
+  cx.fillStyle = '#0b0a10'; cx.fillRect(0, 0, w, h); if (!D) return;
+  cx.save(); cx.scale(cam.z, cam.z); cx.translate(-cam.ox, -cam.oy); const lw = 1 / cam.z;
+  if (view === 'plan') drawPlan(lw); else drawRoom(lw);
+  cx.restore();
+}
+function drawPlan(lw) {
+  cx.strokeStyle = 'rgba(255,255,255,.08)'; cx.lineWidth = lw;
+  for (let y = 0; y < D.rows; y++) for (let x = 0; x < D.cols; x++) cx.strokeRect(x * PW + 4, y * PH + 4, PW - 8, PH - 8);
+  for (const [n, [rx, ry]] of Object.entries(D.rooms)) {
+    const x = rx * PW, y = ry * PH, im = IMGS[paintKey(n)];
+    cx.fillStyle = '#1e1b2a'; cx.fillRect(x + 4, y + 4, PW - 8, PH - 8);
+    if (im) cx.drawImage(im, x + 4, y + 4, PW - 8, PH - 8); else drawTilesMini(n, x + 4, y + 4, (PW - 8) / W);
+    const s = drag && drag.kind === 'room' && drag.n === n;
+    cx.strokeStyle = n === room ? '#ffd45c' : n === D.boss ? '#ff6b6b' : n === D.entry ? '#5fe0a0' : '#5a5370'; cx.lineWidth = lw * (n === room ? 3 : 1.5); cx.strokeRect(x + 4, y + 4, PW - 8, PH - 8);
+    cx.font = `${11 / cam.z * cam.z}px IBM Plex Mono`; const tag = (n === D.entry ? '▼ ' : n === D.boss ? '☠ ' : '') + n; const tw = cx.measureText(tag).width;
+    cx.fillStyle = 'rgba(10,9,15,.85)'; cx.fillRect(x + 6, y + 6, tw + 8, 15); cx.fillStyle = '#ebe7f5'; cx.textBaseline = 'top'; cx.fillText(tag, x + 10, y + 8);
+    const nE = (D.ents[n] || []).length; if (nE) { const t2 = nE + ' entités'; const w2 = cx.measureText(t2).width; cx.fillStyle = 'rgba(10,9,15,.85)'; cx.fillRect(x + PW - w2 - 14, y + PH - 22, w2 + 8, 15); cx.fillStyle = '#9a93ae'; cx.fillText(t2, x + PW - w2 - 10, y + PH - 20); }
+    if (s) { cx.globalAlpha = 0.4; cx.fillStyle = '#ffd45c'; cx.fillRect(x + 4, y + 4, PW - 8, PH - 8); cx.globalAlpha = 1; }
+  }
+  // liens
+  for (const L of D.links) {
+    const a = D.rooms[L.a], b = D.rooms[L.b]; if (!a || !b) continue;
+    const mx = (a[0] + b[0] + 1) / 2 * PW, my = (a[1] + b[1] + 1) / 2 * PH, col = { open: '#9a93ae', key: '#ffd45c', big: '#ff9c1a', crack: '#c08050', arena: '#ff6b6b', seal: '#c38bff', code: '#36e0ff' }[L.type] || '#fff';
+    cx.fillStyle = col; cx.beginPath(); cx.arc(mx, my, 9, 0, 7); cx.fill(); cx.strokeStyle = sel && sel.k === 'link' && sel.L === L ? '#fff' : '#0b0a10'; cx.lineWidth = 2; cx.stroke();
+    cx.fillStyle = '#0b0a10'; cx.font = 'bold 10px IBM Plex Mono'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText({ open: '·', key: 'C', big: 'G', crack: 'F', arena: 'A', seal: 'S', code: '⚙' }[L.type] || '?', mx, my + 0.5); cx.textAlign = 'left';
+  }
+  // passages possibles (voisins sans lien)
+  for (const [n, [rx, ry]] of Object.entries(D.rooms)) for (const [dx, dy] of [[1, 0], [0, 1]]) { const m = roomAt(rx + dx, ry + dy); if (m && !linkOf(n, m)) { const mx = (rx + (dx ? 1 : 0.5)) * PW, my = (ry + (dy ? 1 : 0.5)) * PH; cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.setLineDash([3, 3]); cx.lineWidth = 1.5; cx.beginPath(); cx.arc(mx, my, 7, 0, 7); cx.stroke(); cx.setLineDash([]); } }
+  if (hover && view === 'plan') { const tx = Math.floor(hover.x / PW), ty = Math.floor(hover.y / PH); if (tx >= 0 && ty >= 0 && tx < D.cols && ty < D.rows && !roomAt(tx, ty)) { cx.strokeStyle = 'rgba(95,224,160,.6)'; cx.setLineDash([5, 4]); cx.strokeRect(tx * PW + 6, ty * PH + 6, PW - 12, PH - 12); cx.setLineDash([]); cx.fillStyle = 'rgba(95,224,160,.8)'; cx.font = '12px IBM Plex Sans'; cx.textAlign = 'center'; cx.fillText('double-clic : nouvelle salle', tx * PW + PW / 2, ty * PH + PH / 2); cx.textAlign = 'left'; } }
+}
+function drawTilesMini(n, x, y, k) { const T = D.tiles[n]; if (!T) return; for (let ty = 0; ty < RH; ty++) for (let tx = 0; tx < RW; tx++) { const c = T[ty][tx]; cx.fillStyle = c === '_' || c === 'm' ? '#2c2a3a' : c === '~' ? '#1e3a6a' : c === 'v' ? '#000' : '#12101a'; cx.fillRect(x + tx * TS * k, y + ty * TS * k, TS * k + 0.5, TS * k + 0.5); } }
+function drawRoom(lw) {
+  const n = room, im = IMGS[paintKey(n)], T = D.tiles[n];
+  if (im) cx.drawImage(im, 0, 0, W, H); else drawTilesMini(n, 0, 0, 1);
+  if ($('vCol').checked || view === 'sol') { cx.globalAlpha = 0.4; for (let ty = 0; ty < RH; ty++) for (let tx = 0; tx < RW; tx++) { const c = T[ty][tx], t = TILES.find(t => t[0] === c); if (c === '_' || c === 'm' || !t) continue; cx.fillStyle = t[2]; cx.fillRect(tx * TS, ty * TS, TS, TS); } cx.globalAlpha = 1; }
+  if ($('vGrid').checked) { cx.strokeStyle = 'rgba(255,255,255,.12)'; cx.lineWidth = lw; cx.beginPath(); for (let x = 0; x <= RW; x++) { cx.moveTo(x * TS, 0); cx.lineTo(x * TS, H); } for (let y = 0; y <= RH; y++) { cx.moveTo(0, y * TS); cx.lineTo(W, y * TS); } cx.stroke(); }
+  // passages vers les voisines
+  const [rx, ry] = D.rooms[n];
+  for (const [dx, dy, x, y, w, h] of [[0, -1, 224, 0, 32, 40], [0, 1, 224, 232, 32, 40], [1, 0, 440, 112, 40, 32], [-1, 0, 0, 112, 40, 32]]) { const m = roomAt(rx + dx, ry + dy), L = m && linkOf(n, m); if (!L) continue; cx.strokeStyle = { key: '#ffd45c', big: '#ff9c1a', arena: '#ff6b6b', code: '#36e0ff', crack: '#c08050', seal: '#c38bff' }[L.type] || '#5fe0a0'; cx.lineWidth = lw * 2; cx.setLineDash([4 * lw, 3 * lw]); cx.strokeRect(x, y, w, h); cx.setLineDash([]); label('→ ' + m + (L.type !== 'open' ? ' (' + LINK_TYPES.find(t => t[0] === L.type)[1] + ')' : ''), x + 2, y + (dy > 0 ? -14 / cam.z : h + 2), '#ebe7f5'); }
+  if (n === D.entry) label('▼ entrée du donjon', 224, 260, '#5fe0a0');
+  // entités triées par y
+  const L = [...(D.ents[n] || [])].sort((a, b) => a.y - b.y);
+  for (const e of L) drawEnt(e, sel && sel.k === 'ent' && sel.e === e, lw);
+  if (placing && hover) { cx.globalAlpha = 0.6; drawEnt({ cls: placing.cls, o: placing.o, x: sn(hover.x, lastEv), y: sn(hover.y, lastEv) }, false, lw); cx.globalAlpha = 1; }
+  if (view === 'sol' && hover) { cx.strokeStyle = '#fff'; cx.lineWidth = lw; const r = brushR, tx = Math.floor(hover.x / TS) - Math.floor((r - 1) / 2), ty = Math.floor(hover.y / TS) - Math.floor((r - 1) / 2); cx.strokeRect(tx * TS, ty * TS, r * TS, r * TS); }
+  cx.strokeStyle = '#5a5370'; cx.lineWidth = lw; cx.strokeRect(0, 0, W, H);
+}
+function entBox(e) {
+  if (e.cls === 'Decor' && e.o) { const m = MODELS.get(e.o.src), w = e.o.w * e.o.s, h = e.o.h * e.o.s; return { x: e.x - w / 2, y: e.y - (e.o.base - e.o.y), w, h, img: m && m.img }; }
+  const ic = ICONS[e.cls]; if (!ic) return { x: e.x - 8, y: e.y - 14, w: 16, h: 16 };
+  return { x: e.x - ic.ax / 2, y: e.y - ic.ay / 2, w: ic.w / 2, h: ic.h / 2, img: ic.img };
+}
+function drawEnt(e, on, lw) {
+  const b = entBox(e);
+  if (b.img) cx.drawImage(b.img, b.x, b.y, b.w, b.h); else { cx.fillStyle = '#ff5fb0'; cx.fillRect(b.x, b.y, b.w, b.h); }
+  if (!e.key) { cx.fillStyle = '#5fe0a0'; cx.beginPath(); cx.arc(b.x + b.w, b.y, 2.2, 0, 7); cx.fill(); } // ajouté dans l'atelier
+  if (on) { cx.strokeStyle = '#ffd45c'; cx.lineWidth = lw * 2; cx.strokeRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2); cx.fillStyle = '#ffd45c'; cx.fillRect(e.x - 1.5, e.y - 1.5, 3, 3); }
+}
+function label(t, x, y, c) { const z = cam.z, fs = 11 / z; cx.font = `${fs}px IBM Plex Mono`; const w = cx.measureText(t).width; cx.fillStyle = 'rgba(10,9,15,.8)'; cx.fillRect(x, y, w + 4 / z, fs + 3 / z); cx.fillStyle = c; cx.textBaseline = 'top'; cx.fillText(t, x + 2 / z, y + 1.5 / z); }
+
+// ---------- souris ----------
+let drag = null, hover = null, panning = null, spaceDown = false, lastEv = null, brushR = 1, lastClick = { t: 0 };
+cv.addEventListener('pointerdown', e => {
+  if (!D) return; cv.setPointerCapture(e.pointerId); const w = evW(e); lastEv = e;
+  if (e.button === 1 || spaceDown || (e.button === 2 && view !== 'sol' && view !== 'salle')) { panning = { x: e.clientX, y: e.clientY, ox: cam.ox, oy: cam.oy }; return; }
+  const dbl = Date.now() - lastClick.t < 350 && Math.hypot(w.x - lastClick.x, w.y - lastClick.y) < 6; lastClick = { t: Date.now(), x: w.x, y: w.y };
+  if (view === 'plan') {
+    // un lien (rond entre deux salles)
+    for (const [n, [rx, ry]] of Object.entries(D.rooms)) for (const [dx, dy] of [[1, 0], [0, 1]]) { const m = roomAt(rx + dx, ry + dy); if (!m) continue; const mx = (rx + (dx ? 1 : 0.5)) * PW, my = (ry + (dy ? 1 : 0.5)) * PH; if (Math.hypot(w.x - mx, w.y - my) < 11) { let L = linkOf(n, m); if (!L) { commit(); L = { a: n, b: m, type: 'open' }; D.links.push(L); } sel = { k: 'link', L }; renderInsp(); return; } }
+    const tx = Math.floor(w.x / PW), ty = Math.floor(w.y / PH), n = roomAt(tx, ty);
+    if (n) { if (dbl) { openRoom(n); return; } room = n; sel = null; commit(); drag = { kind: 'room', n, moved: false }; renderInsp(); return; }
+    if (dbl && tx >= 0 && ty >= 0 && tx < D.cols && ty < D.rows) { commit(); let k = 1; while (D.rooms['salle' + k]) k++; const nn = 'salle' + k; D.rooms[nn] = [tx, ty]; D.tiles[nn] = blankTiles(); D.ents[nn] = []; room = nn; renderInsp(); toast('Salle « ' + nn + ' » ajoutée : relie-la à une voisine'); return; }
+    room = null; sel = null; renderInsp(); panning = { x: e.clientX, y: e.clientY, ox: cam.ox, oy: cam.oy }; return;
+  }
+  if (view === 'sol') { commit(); drag = { kind: 'paint' }; paintAt(w, e.button === 2); return; }
+  // salle : entités
+  if (placing) { commit(); const ne = Object.assign({ cls: placing.cls, x: sn(w.x, e), y: sn(w.y, e), src: FIXED.has(placing.cls) ? 'fixed' : 'make' }, placing.o ? { o: clone(placing.o) } : {}, placing.cls === 'Chest' ? { give: 'money', flag: `c_${did}_${room}_${Date.now() % 100000}` } : {}); (D.ents[room] = D.ents[room] || []).push(ne); sel = { k: 'ent', e: ne }; if (!e.altKey) placing = null; renderLeft(); renderInsp(); return; }
+  const hit = [...(D.ents[room] || [])].sort((a, b) => b.y - a.y).find(en => { const b = entBox(en); return w.x >= b.x && w.x <= b.x + b.w && w.y >= b.y && w.y <= b.y + b.h; });
+  if (hit) { if (e.button === 2) { commit(); delEnt(hit); return; } sel = { k: 'ent', e: hit }; commit(); drag = { kind: 'ent', e: hit, dx: w.x - hit.x, dy: w.y - hit.y, moved: false }; renderInsp(); return; }
+  sel = null; renderInsp(); panning = { x: e.clientX, y: e.clientY, ox: cam.ox, oy: cam.oy };
+});
+cv.addEventListener('pointermove', e => {
+  if (!D) return; const w = evW(e); hover = w; lastEv = e;
+  if (panning) { cam.ox = panning.ox - (e.clientX - panning.x) / cam.z; cam.oy = panning.oy - (e.clientY - panning.y) / cam.z; return; }
+  if (!drag) return;
+  if (drag.kind === 'ent') { drag.e.x = Math.max(0, Math.min(W, sn(w.x - drag.dx, e))); drag.e.y = Math.max(0, Math.min(H, sn(w.y - drag.dy, e))); drag.moved = true; renderInspSoft(); }
+  if (drag.kind === 'paint') paintAt(w, e.buttons === 2);
+  if (drag.kind === 'room') drag.moved = true;
+});
+cv.addEventListener('pointerup', e => {
+  if (panning) { panning = null; return; } if (!drag) return; const w = evW(e);
+  if (drag.kind === 'room') { const tx = Math.floor(w.x / PW), ty = Math.floor(w.y / PH); if (drag.moved && tx >= 0 && ty >= 0 && tx < D.cols && ty < D.rows && !roomAt(tx, ty)) { D.rooms[drag.n] = [tx, ty]; D.links = D.links.filter(L => adjacent(L.a, L.b)); toast('Salle déplacée'); } else if (!drag.moved) undo.pop(); }
+  if (drag.kind === 'ent' && !drag.moved) undo.pop();
+  drag = null; autosave(); renderInsp();
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerleave', () => { hover = null; });
+cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top, w = toW(sx, sy); cam.z = Math.min(12, Math.max(0.15, cam.z * Math.exp(-e.deltaY * 0.0015))); cam.ox = w.x - sx / cam.z; cam.oy = w.y - sy / cam.z; }, { passive: false });
+cv.addEventListener('dragover', e => e.preventDefault());
+cv.addEventListener('drop', e => { e.preventDefault(); const k = e.dataTransfer.getData('text/x-lib'); if (!k || view !== 'salle') return; const it = libItem(k); if (!it) return; placing = it; const w = evW(e); commit(); placing = null; const ne = Object.assign({ cls: it.cls, x: sn(w.x, e), y: sn(w.y, e), src: FIXED.has(it.cls) ? 'fixed' : 'make' }, it.o ? { o: clone(it.o) } : {}); (D.ents[room] = D.ents[room] || []).push(ne); sel = { k: 'ent', e: ne }; renderInsp(); });
+function adjacent(a, b) { const A = D.rooms[a], B = D.rooms[b]; return A && B && Math.abs(A[0] - B[0]) + Math.abs(A[1] - B[1]) === 1; }
+function paintAt(w, erase) { const T = D.tiles[room], o = Math.floor((brushR - 1) / 2); for (let y = 0; y < brushR; y++) for (let x = 0; x < brushR; x++) { const tx = Math.floor(w.x / TS) - o + x, ty = Math.floor(w.y / TS) - o + y; if (tx < 2 || ty < 2 || tx > 27 || ty > 14) continue; const c = erase ? '_' : brush; T[ty] = T[ty].slice(0, tx) + c + T[ty].slice(tx + 1); } }
+function delEnt(en) { const L = D.ents[room]; L.splice(L.indexOf(en), 1); if (sel && sel.e === en) sel = null; renderInsp(); }
+
+// ---------- clavier ----------
+addEventListener('keydown', e => {
+  if (e.target.closest('input, textarea, select')) return;
+  if (e.key === ' ') { spaceDown = true; e.preventDefault(); }
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); return; }
+  if (e.key === 'Escape') { if (placing) { placing = null; renderLeft(); return; } if (view !== 'plan') { setView('plan'); return; } sel = null; renderInsp(); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && sel && sel.k === 'ent') { commit(); delEnt(sel.e); }
+  if (ctrl && e.key.toLowerCase() === 'd' && sel && sel.k === 'ent') { e.preventDefault(); commit(); const c = clone(sel.e); delete c.key; c.x += 16; c.y += 16; if (c.flag) c.flag += '_2'; D.ents[room].push(c); sel = { k: 'ent', e: c }; renderInsp(); }
+  if (e.key === '1') setView('plan'); if (e.key === '2' && room) setView('salle'); if (e.key === '3' && room) setView('sol');
+});
+addEventListener('keyup', e => { if (e.key === ' ') spaceDown = false; });
+
+// ---------- panneaux ----------
+function openRoom(n) { if (!D.rooms[n]) return; room = n; sel = null; setView('salle'); }
+function setView(v) { if (v !== 'plan' && !room) return toast('Choisis d\'abord une salle sur le plan'); view = v; placing = null; sel = null; if (v === 'plan') fitPlan(); else fitRoom(); render(); }
+function render() { renderLeft(); renderInsp(); }
+const HINTS = {
+  plan: 'Clic : choisir une salle · double-clic : l\'ouvrir · glisser : la déplacer · double-clic sur une case vide : nouvelle salle. Les ronds entre deux salles sont les passages : clique pour régler leur porte ; un rond pointillé = voisines sans passage.',
+  salle: 'Glisse un élément de la bibliothèque dans la salle (ou clique-le puis clique dans la salle ; Alt pour en poser plusieurs). Clic : choisir · glisser : déplacer · clic droit ou Suppr : retirer · Ctrl+D : dupliquer. Pastille verte = ajouté dans l\'atelier.',
+  sol: 'Peins les tuiles de la salle : clic = peindre, clic droit = remettre du sol. Le pourtour (murs et passages) reste géré par le jeu.',
+};
+function renderLeft() {
+  $('modes').innerHTML = '';
+  for (const [k, n, key] of [['plan', 'Plan', '1'], ['salle', 'Salle', '2'], ['sol', 'Tuiles', '3']]) { const b = document.createElement('button'); b.className = 'btn' + (view === k ? ' on' : ''); b.innerHTML = `${n}<kbd>${key}</kbd>`; b.disabled = k !== 'plan' && !room; b.onclick = () => setView(k); $('modes').appendChild(b); }
+  $('hint').textContent = HINTS[view] || '';
+  const L = $('leftmode'); L.innerHTML = '';
+  if (view === 'salle') {
+    L.insertAdjacentHTML('beforeend', `<div class="sect">Bibliothèque</div><div class="row" id="cats"></div><div class="lib" id="lib"></div>`);
+    for (const c of ['Monstres', 'Boss', 'Objets', 'Décor']) { const b = document.createElement('button'); b.className = 'btn' + (libCat === c ? ' on' : ''); b.textContent = c; b.onclick = () => { libCat = c; renderLeft(); }; $('cats').appendChild(b); }
+    if (libCat === 'Décor') L.insertAdjacentHTML('beforeend', `<div class="row"><button class="btn" id="bImp" style="flex:1">+ Importer des PNG</button></div>`), $('bImp').onclick = () => $('fileImp').click();
+    for (const it of libItems()) {
+      const d = document.createElement('div'); d.className = 'it' + (placing && placing.k === it.k ? ' sel' : ''); d.draggable = true; d.title = it.nom;
+      d.innerHTML = `<img alt=""><span></span>`; const im = it.img; if (im) d.querySelector('img').src = im.src; d.querySelector('span').textContent = it.nom;
+      d.ondragstart = e => e.dataTransfer.setData('text/x-lib', it.k);
+      d.onclick = () => { placing = placing && placing.k === it.k ? null : it; renderLeft(); };
+      $('lib').appendChild(d);
+    }
+  }
+  if (view === 'sol') {
+    L.insertAdjacentHTML('beforeend', `<div class="sect">Pinceau</div><div class="row" id="bT"></div><div class="row" id="bR"></div>`);
+    for (const [c, n, col] of TILES) { const b = document.createElement('button'); b.className = 'btn' + (brush === c ? ' on' : ''); b.innerHTML = `<i style="display:inline-block;width:9px;height:9px;background:${col};margin-right:5px;border-radius:2px"></i>${n}`; b.onclick = () => { brush = c; renderLeft(); }; $('bT').appendChild(b); }
+    for (const r of [1, 2, 3, 5]) { const b = document.createElement('button'); b.className = 'btn' + (brushR === r ? ' on' : ''); b.textContent = r + '×' + r; b.onclick = () => { brushR = r; renderLeft(); }; $('bR').appendChild(b); }
+  }
+}
+function libItems() {
+  if (libCat === 'Décor') return [...MODELS.values()].map(m => ({ k: 'D:' + m.src, cls: 'Decor', nom: m.nom, img: m.img, o: decorO(m) }));
+  return (LIB[libCat] || []).filter(c => ICONS[c]).map(c => ({ k: c, cls: c, nom: NOMS[c] || c, img: ICONS[c].img }));
+}
+function libItem(k) { return libItems().find(i => i.k === k) || (k.startsWith('D:') ? (() => { const m = MODELS.get(k.slice(2)); return m && { k, cls: 'Decor', nom: m.nom, img: m.img, o: decorO(m) }; })() : ICONS[k] && { k, cls: k, nom: NOMS[k] || k, img: ICONS[k].img }); }
+function decorO(m) { const s = m.s || 0.5, base = m.base != null ? m.base : m.img.height - 2; return { src: m.src, w: m.img.width, h: m.img.height, s, x: 0, y: 0, base: Math.round(base * s), poly: (m.poly || [[m.img.width * 0.2, base - 8 / s], [m.img.width * 0.8, base - 8 / s], [m.img.width * 0.8, base], [m.img.width * 0.2, base]]).map(([x, y]) => [Math.round(x * s), Math.round(y * s)]), fade: !!m.fade, lumiere: m.lumiere ? Object.assign({}, m.lumiere, { x: Math.round(m.lumiere.x * s), y: Math.round(m.lumiere.y * s) }) : undefined }; }
+function fld(label, html) { return `<div class="field"><label>${label}</label>${html}</div>`; }
+function bind(id, fn, ev = 'input') { const el = $(id); if (el) el.addEventListener(ev, () => { fn(el.type === 'checkbox' ? el.checked : el.value); autosave(); }); }
+function bindCommit(id) { const el = $(id); if (el) el.addEventListener('focus', () => commit(), { once: true }); }
+function renderInspSoft() { if (!sel || sel.k !== 'ent') return; for (const [id, v] of [['fX', sel.e.x], ['fY', sel.e.y]]) { const el = $(id); if (el && document.activeElement !== el) el.value = v; } }
+function renderInsp() {
+  const I = $('insp'); if (!D) { I.innerHTML = ''; return; }
+  if (sel && sel.k === 'link') {
+    const L = sel.L;
+    I.innerHTML = `<div class="sect">Passage</div><p>${esc(L.a)} ⇄ ${esc(L.b)}</p>` + fld('Porte', `<select id="fLt">${LINK_TYPES.filter(([t]) => t !== 'code' || L.type === 'code' || (BASE.links.find(b => (b.a === L.a && b.b === L.b) || (b.a === L.b && b.b === L.a)) || {}).type === 'code').map(([t, n]) => `<option value="${t}"${L.type === t ? ' selected' : ''}>${n}</option>`).join('')}</select>`) +
+      (L.type === 'key' || L.type === 'crack' ? fld('Drapeau (unique)', `<input id="fLf" value="${esc(L.flag || '')}">`) : '') +
+      (L.type !== 'open' && L.type !== 'none' ? fld('La porte est dans la salle…', `<select id="fLa"><option value="a"${L.at !== 'b' ? ' selected' : ''}>${esc(L.a)}</option><option value="b"${L.at === 'b' ? ' selected' : ''}>${esc(L.b)}</option></select>`) : '') +
+      (L.type === 'code' ? `<p class="small">Porte pilotée par un mécanisme du jeu (dalle, levier, ennemis à vaincre…) : elle reste telle quelle.</p>` : '') +
+      (L.type === 'key' ? `<p class="small">Pense à mettre une clé dans le donjon : un coffre « key » ou une clé au sol.</p>` : '');
+    bind('fLt', v => { commit(); if (v === 'none') { D.links.splice(D.links.indexOf(L), 1); sel = null; } else { L.type = v; if ((v === 'key' || v === 'crack') && !L.flag) L.flag = `${did}_${v}_${L.a}_${L.b}`; } renderInsp(); }, 'change');
+    bindCommit('fLf'); bind('fLf', v => { L.flag = v.trim(); }); bind('fLa', v => { commit(); L.at = v === 'b' ? 'b' : undefined; }, 'change');
+    return;
+  }
+  if (sel && sel.k === 'ent') {
+    const e = sel.e, nom = e.cls === 'Decor' ? (MODELS.get(e.o.src) || {}).nom || 'Décor' : NOMS[e.cls] || e.cls;
+    let h = `<div class="sect">${e.key ? 'Élément du jeu' : 'Ajouté dans l\'atelier'}</div><p>${esc(nom)}</p>` + `<div class="row">${fld('X', `<input id="fX" type="number" value="${e.x}">`)}${fld('Y (pied)', `<input id="fY" type="number" value="${e.y}">`)}</div>`;
+    if (e.key) h += `<p class="small">Tu peux le déplacer ou le retirer. Son comportement (réglages, conditions d'apparition) reste celui du jeu.</p>`;
+    else {
+      if (e.cls === 'Chest') h += fld('Contenu', `<input id="fGive" list="dlG" value="${esc(e.give || '')}"><datalist id="dlG">${GIVES.map(g => `<option value="${g}">`).join('')}</datalist>`) + fld('Drapeau (unique)', `<input id="fFlag" value="${esc(e.flag || '')}">`) + `<label class="chk"><input type="checkbox" id="fBig"${e.big ? ' checked' : ''}> Gros coffre</label>`;
+      if (e.cls === 'KeyPickup' || e.cls === 'Plate') h += fld('Drapeau (unique)', `<input id="fFlag" value="${esc(e.flag || '')}">`);
+      if (e.cls === 'Plate') h += `<label class="chk"><input type="checkbox" id="fHold"${e.hold ? ' checked' : ''}> Seulement tant qu'un poids reste dessus</label>`;
+      if (e.cls === 'Sign') h += fld('Texte', `<textarea id="fTxt">${esc(e.texte || '')}</textarea>`);
+      if (e.cls === 'Torch') h += fld('Groupe (les torches d\'un même groupe s\'allument ensemble)', `<input id="fGrp" value="${esc(e.group || '')}">`);
+      if (LIB.Boss.includes(e.cls)) h += `<p class="small">Un boss ajouté ne se réveille que dans la salle du boss (☠ sur le plan).</p>`;
+    }
+    h += `<div class="row"><button class="btn" id="bDup">Dupliquer</button><button class="btn dan" id="bDel">Retirer</button></div>`;
+    $('insp').innerHTML = h;
+    bindCommit('fX'); bind('fX', v => { e.x = +v; }); bindCommit('fY'); bind('fY', v => { e.y = +v; });
+    bindCommit('fGive'); bind('fGive', v => { e.give = v.trim(); }); bindCommit('fFlag'); bind('fFlag', v => { e.flag = v.trim(); }); bind('fBig', v => { commit(); e.big = v; }, 'change');
+    bind('fHold', v => { commit(); e.hold = v; }, 'change'); bindCommit('fTxt'); bind('fTxt', v => { e.texte = v; }); bindCommit('fGrp'); bind('fGrp', v => { e.group = v.trim(); });
+    $('bDel').onclick = () => { commit(); delEnt(e); };
+    $('bDup').onclick = () => { commit(); const c = clone(e); delete c.key; c.x += 16; c.y += 16; if (c.flag) c.flag += '_2'; D.ents[room].push(c); sel = { k: 'ent', e: c }; renderInsp(); };
+    return;
+  }
+  if (room && D.rooms[room]) {
+    const n = room, pv = D.paint[n], bp = BASE.paint[n];
+    I.innerHTML = `<div class="sect">Salle</div>` + fld('Nom', `<input id="fRn" value="${esc(n)}"${BASE.rooms[n] ? ' disabled title="Les salles d\'origine gardent leur nom (le jeu s\'en sert)"' : ''}>`) +
+      `<div class="row"><button class="btn" id="bOpenR">Ouvrir la salle</button></div>` +
+      `<label class="chk"><input type="checkbox" id="fEntry"${D.entry === n ? ' checked' : ''}> Entrée du donjon (sortie au sud)</label>` +
+      `<label class="chk"><input type="checkbox" id="fBoss"${D.boss === n ? ' checked' : ''}> Salle du boss</label>` +
+      `<div class="sect">Fond peint</div><p class="small">${pv && pv.code ? 'Choisi par le jeu selon la partie (ex. pont abaissé) : ' + esc(pv.def) : pv ? esc(pv) : 'aucun (tuiles)'}</p>` +
+      `<div class="row"><button class="btn" id="bPaint">Changer le fond…</button>${bp !== undefined && JSON.stringify(pv) !== JSON.stringify(bp) ? '<button class="btn" id="bPaint0">Fond d\'origine</button>' : ''}${pv ? '<button class="btn dan" id="bPaintX">Aucun</button>' : ''}</div><p class="small">Image 960×544 (×2).</p>` +
+      `<div class="sect">Salle</div><div class="row"><button class="btn dan" id="bDelR"${n === D.entry || n === D.boss || n === 'prison' ? ' disabled' : ''}>Supprimer la salle</button></div>` + (n === 'prison' ? `<p class="small">La cellule du captif, au-dessus du boss : elle s'ouvre à sa défaite.</p>` : '');
+    bindCommit('fRn'); $('fRn').addEventListener('change', e => { const v = e.target.value.trim().replace(/\W+/g, '_'); if (!v || D.rooms[v]) { e.target.value = n; return; } renameRoom(n, v); });
+    $('bOpenR').onclick = () => openRoom(n);
+    bind('fEntry', v => { commit(); if (v) D.entry = n; renderInsp(); }, 'change'); bind('fBoss', v => { commit(); if (v) D.boss = n; renderInsp(); }, 'change');
+    $('bPaint').onclick = () => $('filePaint').click();
+    if ($('bPaint0')) $('bPaint0').onclick = () => { commit(); D.paint[n] = clone(bp); paintImg(paintKey(n)); renderInsp(); };
+    if ($('bPaintX')) $('bPaintX').onclick = () => { commit(); D.paint[n] = null; renderInsp(); };
+    $('bDelR').onclick = () => { if (!confirm(`Supprimer la salle « ${n} » et tout ce qu'elle contient ?`)) return; commit(); delete D.rooms[n]; delete D.tiles[n]; delete D.ents[n]; D.links = D.links.filter(L => L.a !== n && L.b !== n); room = null; render(); };
+    return;
+  }
+  I.innerHTML = `<div class="sect">${esc(D.name)}</div><p class="small">${Object.keys(D.rooms).length} salles · ${D.links.length} passages · ${Object.values(D.ents).flat().length} éléments</p>` +
+    `<div class="row">${fld('Colonnes', `<input id="fC" type="number" min="1" max="8" value="${D.cols}">`)}${fld('Lignes', `<input id="fR" type="number" min="1" max="8" value="${D.rows}">`)}</div>` +
+    `<p class="small">▼ entrée · ☠ boss. Double-clique une salle pour l'ouvrir.</p>` + checks();
+  bind('fC', v => { const c = Math.max(1, Math.min(8, +v)); if (Object.values(D.rooms).some(([x]) => x >= c)) return toast('Une salle est dans cette colonne'); commit(); D.cols = c; }, 'change');
+  bind('fR', v => { const r = Math.max(1, Math.min(8, +v)); if (Object.values(D.rooms).some(([, y]) => y >= r)) return toast('Une salle est dans cette ligne'); commit(); D.rows = r; }, 'change');
+}
+function renameRoom(a, b) { commit(); D.rooms[b] = D.rooms[a]; delete D.rooms[a]; D.tiles[b] = D.tiles[a]; delete D.tiles[a]; D.ents[b] = D.ents[a] || []; delete D.ents[a]; if (a in D.paint) { D.paint[b] = D.paint[a]; delete D.paint[a]; } for (const L of D.links) { if (L.a === a) L.a = b; if (L.b === a) L.b = b; } if (D.entry === a) D.entry = b; if (D.boss === a) D.boss = b; room = b; render(); }
+function checks() {
+  const w = [], seen = new Set([D.entry]), q = [D.entry];
+  while (q.length) { const n = q.shift(); for (const L of D.links) { const m = L.a === n ? L.b : L.b === n ? L.a : null; if (m && !seen.has(m)) { seen.add(m); q.push(m); } } }
+  for (const n of Object.keys(D.rooms)) if (!seen.has(n)) w.push(`« ${n} » n'est reliée à rien depuis l'entrée.`);
+  const keys = D.links.filter(L => L.type === 'key').length, kc = Object.values(D.ents).flat().filter(e => (e.cls === 'Chest' && e.give === 'key') || e.cls === 'KeyPickup').length;
+  if (keys > kc) w.push(`${keys} portes à clé pour ${kc} clé(s) visibles (coffres « key » ou clés au sol).`);
+  return w.length ? `<div class="sect">À vérifier</div>` + w.map(t => `<p class="warn">${esc(t)}</p>`).join('') : `<p class="small" style="color:var(--ok)">Toutes les salles sont accessibles.</p>`;
+}
+
+// ---------- fonds et PNG ----------
+$('filePaint').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !room) return;
+  const key = `don_${did}_${room}`, blob = f; PAINT_BLOBS[key] = blob; delete IMGS[key];
+  const all = (await get('blobs', 'paint_' + did)) || {}; all[key] = blob; await put('blobs', 'paint_' + did, all);
+  commit(); D.paint[room] = key; await paintImg(key); renderInsp(); toast('Fond de « ' + room + ' » changé');
+};
+$('fileImp').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ''; const loc = (await get('blobs', '_models')) || [];
+  for (const f of files) { const name = f.name.toLowerCase().replace(/\.[^.]+$/, '').replace(/[^a-z0-9]+/g, '_'), src = `assets/cartes/objets/${name}.png`, img = await loadImg(URL.createObjectURL(f)); const m = { src, nom: f.name.replace(/\.[^.]+$/, ''), s: 0.5, img, blob: f, isNew: true }; MODELS.set(src, m); loc.push({ src, nom: m.nom, s: 0.5, blob: f }); }
+  await put('blobs', '_models', loc); libCat = 'Décor'; renderLeft(); toast(files.length + ' PNG ajouté(s)');
+};
+
+// ---------- export ----------
+function overrideOf() {
+  const ov = { id: did, cols: D.cols, rows: D.rows, entry: D.entry, boss: D.boss, rooms: D.rooms, links: D.links, tiles: D.tiles, paint: {}, ents: {} };
+  for (const n of new Set([...Object.keys(D.rooms), ...Object.keys(BASE.paint)])) { const v = D.paint[n], b = BASE.paint[n]; if (v === undefined) continue; if (JSON.stringify(v) !== JSON.stringify(b)) ov.paint[n] = v; }
+  for (const n of Object.keys(D.rooms)) {
+    const base = BASE.ents[n] || [], cur = D.ents[n] || [], byKey = new Map(cur.filter(e => e.key).map(e => [e.key, e])), E = {};
+    const removed = base.filter(b => !byKey.has(b.key)).map(b => b.key), moved = {};
+    for (const b of base) { const c = byKey.get(b.key); if (c && (c.x !== b.x || c.y !== b.y)) moved[b.key] = [c.x, c.y]; }
+    const added = cur.filter(e => !e.key).map(e => { const a = { type: e.cls, x: e.x, y: e.y, src: FIXED.has(e.cls) ? 'fixed' : 'make' }; for (const k of ['flag', 'give', 'big', 'texte', 'hold', 'group']) if (e[k] != null && e[k] !== '') a[k] = e[k]; if (e.o) a.o = Object.assign({}, e.o, { x: 0, y: 0 }); return a; });
+    if (removed.length) E.removed = removed; if (Object.keys(moved).length) E.moved = moved; if (added.length) E.added = added;
+    if (Object.keys(E).length) ov.ents[n] = E;
+  }
+  return ov;
+}
+$('bExport').onclick = async () => {
+  const z = new JSZip(), ov = overrideOf();
+  z.file(`assets/donjons/${did}/donjon.json`, JSON.stringify(ov, null, 1));
+  for (const v of Object.values(ov.paint)) if (typeof v === 'string' && v.startsWith('don_') && PAINT_BLOBS[v]) z.file(`assets/donjons/${did}/${v}.png`, PAINT_BLOBS[v]);
+  const used = new Set(Object.values(ov.ents).flatMap(E => (E.added || []).filter(a => a.o).map(a => a.o.src)));
+  for (const m of MODELS.values()) if (m.isNew && used.has(m.src)) z.file(m.src, m.blob);
+  let ids = []; try { ids = await fetch(ROOT + 'assets/donjons/index.json', { cache: 'no-store' }).then(r => r.json()); } catch (e) {}
+  if (!ids.includes(did)) ids.push(did); z.file('assets/donjons/index.json', JSON.stringify(ids));
+  const out = await z.generateAsync({ type: 'blob' }), a = document.createElement('a'); a.href = URL.createObjectURL(out); a.download = `donjon_${did}.zip`; document.body.appendChild(a); a.click(); a.remove();
+  toast(`donjon_${did}.zip prêt : envoie-le à Claude`);
+};
+$('bReset').onclick = async () => { if (!confirm('Abandonner le brouillon et repartir du donjon tel qu\'il est dans le jeu ?')) return; await del('docs', did); openDonjon(did, true); };
+$('bUndo').onclick = doUndo; $('bRedo').onclick = doRedo;
+$('selD').innerHTML = DONJONS.map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); $('selD').onchange = e => openDonjon(e.target.value);
+addEventListener('resize', () => { resize(); });
+(function loop() { draw(); requestAnimationFrame(loop); })();
+(async () => { resize(); await loadIcons(); await loadModels(); const last = (() => { try { return localStorage.getItem('atelier-donjons-last'); } catch (e) { return null; } })() || 'cave'; $('selD').value = last; await openDonjon(last); })();
+$('selD').addEventListener('change', e => { try { localStorage.setItem('atelier-donjons-last', e.target.value); } catch (er) {} });
+
+</script>
+</body>
+</html>

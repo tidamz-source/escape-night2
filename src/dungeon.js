@@ -27,6 +27,66 @@ class BigKeyDoor { // porte de la salle du boss : grande clé
     });
   }
 }
+// ---------- Atelier Donjons : ce que l'atelier change dans un donjon écrit en code ----------
+// clé d'une entité d'origine : salle:Classe:x:y (position locale à sa création) — stable d'une partie à l'autre
+const donjonKey = (n, e, h) => { const o = h.pos(n, 0, 0); return n + ':' + e.constructor.name + ':' + Math.round(e.x - o.x) + ':' + Math.round(e.y - o.y); };
+function donjonPlan(spec, OV) {
+  const orig = spec.links.slice(), find = (a, b) => (orig.find(L => (L[0] === a && L[1] === b) || (L[0] === b && L[1] === a)) || [])[2];
+  spec.rooms = JSON.parse(JSON.stringify(OV.rooms)); spec.cols = OV.cols; spec.rows = OV.rows;
+  if (OV.entry) spec.entry = OV.entry; if (OV.boss) spec.boss = OV.boss;
+  spec.links = OV.links.filter(L => spec.rooms[L.a] && spec.rooms[L.b]).map(L => {
+    const at = L.at === 'b' ? 'b' : undefined, d = L.type === 'code' ? find(L.a, L.b) : L.type === 'key' ? { key: L.flag } : L.type === 'big' ? { big: true } : L.type === 'crack' ? { crack: L.flag } : L.type === 'arena' ? { arena: true } : L.type === 'seal' ? { seal: true } : null;
+    return [L.a, L.b, d ? Object.assign({}, d, at ? { at } : {}) : undefined];
+  });
+}
+function donjonTiles(g, spec, OV) { // l'intérieur de chaque salle (les passages creusés vers les voisines restent ouverts)
+  for (const [n, rows] of Object.entries(OV.tiles || {})) {
+    const at = spec.rooms[n]; if (!at) continue; const ox = at[0] * RW, oy = at[1] * RH;
+    for (let y = 2; y <= 14; y++) for (let x = 2; x <= 27; x++) {
+      const c = rows[y] && rows[y][x]; if (!c) continue; const cur = g[oy + y][ox + x];
+      const corridor = (x >= 13 && x <= 16 && (y <= 2 || y >= 14)) || (y >= 6 && y <= 9 && (x <= 2 || x >= 27));
+      if (corridor && (cur === '_' || cur === 'E')) continue;
+      g[oy + y][ox + x] = c;
+    }
+  }
+}
+function donjonEnts(spec, OV, n, L, src, h) {
+  if (!OV || !OV.ents) return L.filter(e => e.x > -9000);
+  const E = OV.ents[n] || {}, rm = new Set(E.removed || []), mv = E.moved || {}, out = [];
+  for (const e of L) {
+    if (e.x < -9000) continue; const k = donjonKey(n, e, h); if (rm.has(k)) continue;
+    if (mv[k]) { const p = h.pos(n, mv[k][0], mv[k][1]), dx = p.x - e.x, dy = p.y - e.y; e.x = p.x; e.y = p.y; if (e.sx != null) { e.sx += dx; e.sy += dy; } if (e.gy != null) e.gy += dy; }
+    out.push(e);
+  }
+  for (const a of E.added || []) { if ((a.src || donjonSrc(a.type)) !== src) continue; const e = donjonMake(a, h.pos(n, a.x, a.y)); if (e) out.push(e); }
+  return out;
+}
+const DONJON_FIXED = new Set(['Chest', 'KeyPickup', 'Block', 'Brazier', 'Torch', 'Sign', 'Decor', 'Plate', 'Crystal', 'HealSpring', 'Barrel', 'Boulder']);
+const donjonSrc = t => DONJON_FIXED.has(t) ? 'fixed' : 'make';
+function donjonMake(a, p) {
+  try {
+    if (a.type === 'Decor') return new CarteObj(Object.assign({}, a.o, { x: Math.round(p.x - a.o.w * a.o.s / 2), y: Math.round(p.y - (a.o.base - a.o.y)), base: p.y, poly: (a.o.poly || []).map(([x, y]) => [x - a.o.x + Math.round(p.x - a.o.w * a.o.s / 2), y - a.o.base + p.y]) }));
+    if (a.type === 'Chest') return new Chest(p.x, p.y, { flag: a.flag || 'dchest_' + Math.round(p.x) + '_' + Math.round(p.y), give: a.give || 'money', big: !!a.big });
+    if (a.type === 'KeyPickup') return new KeyPickup(p.x, p.y, a.flag || 'dkey_' + Math.round(p.x) + '_' + Math.round(p.y));
+    if (a.type === 'Sign') return new Sign(p.x, p.y, [{ text: a.texte || '…' }]);
+    if (a.type === 'Plate') return new Plate(p.x, p.y, a.flag || 'dplate', { hold: !!a.hold });
+    if (a.type === 'Torch') return new Torch(p.x, p.y, a.group || 'dtorch');
+    const Cl = DONJON_CLASSES[a.type]; return Cl ? new Cl(p.x, p.y) : null;
+  } catch (e) { console.warn('atelier donjons', a, e); return null; }
+}
+const DONJON_TYPES = ['Pot', 'Bush', 'Barrel', 'Block', 'Brazier', 'Crystal', 'HealSpring', 'Boulder', 'Bat', 'BigBat', 'Crow', 'BigCrow', 'Gargoyle', 'BigGargoyle', 'Crab', 'GiantCrab', 'CrystalSpider', 'Eel', 'GreatOwl', 'GreatShadow', 'IronKnight', 'IronMole', 'MidnightKing', 'MidnightKnight', 'BlackGuard', 'Raccoon', 'GiantRaccoon', 'Boar', 'Gnome', 'Shadow', 'SkeletonKnight', 'Squirrel', 'WhirlQueen', 'Wisp', 'BigWisp'];
+const DONJON_CLASSES = new Proxy({}, { get: (_, k) => { if (!DONJON_TYPES.includes(k)) return null; try { return (0, eval)(k); } catch (e) { return null; } } });
+// chargement : assets/donjons/index.json → assets/donjons/<id>/donjon.json (+ fonds de salles et PNG de décor)
+const DONJONS = {};
+function loadDonjons() {
+  return fetch(`assets/donjons/index.json?v=${VERSION}`).then(r => r.ok ? r.json() : []).catch(() => [])
+    .then(ids => Promise.all(ids.map(id => fetch(`assets/donjons/${id}/donjon.json?v=${VERSION}`).then(r => r.json()).then(D => {
+      DONJONS[id] = D; const jobs = [], seen = new Set();
+      for (const [n, v] of Object.entries(D.paint || {})) if (typeof v === 'string' && v.startsWith('don_')) jobs.push(loadImage('map_' + v, `assets/donjons/${id}/${v}.png?v=${VERSION}`));
+      for (const E of Object.values(D.ents || {})) for (const a of E.added || []) if (a.type === 'Decor' && a.o && !seen.has(a.o.src)) { seen.add(a.o.src); jobs.push(loadImage('cobj_' + a.o.src, `${a.o.src}?v=${VERSION}`)); }
+      return Promise.all(jobs);
+    }).catch(e => console.warn('donjon illisible', id, e)))));
+}
 function makeDungeon(spec) {
   // au-dessus de la salle du boss : la cellule du captif, derrière une grille qui s'ouvre à la défaite du boss (on y trouve aussi le cœur de cristal)
   if (spec.prison !== false && !spec.rooms.prison) {
@@ -34,6 +94,8 @@ function makeDungeon(spec) {
     spec.rooms.prison = [spec.rooms[spec.boss][0], 0]; spec.rows = (spec.rows || 4) + 1;
     spec.links = spec.links.concat([['prison', spec.boss, { shut: () => !SAVE[spec.bossFlag], at: 'b' }]]);
   }
+  const OV = typeof DONJONS !== 'undefined' && DONJONS[spec.id]; // donjon retouché dans l'Atelier Donjons (assets/donjons/<id>/donjon.json)
+  if (OV) donjonPlan(spec, OV);
   const C = spec.cols || 4, Rw = spec.rows || 4, names = Object.keys(spec.rooms);
   const idx = n => { const [rx, ry] = spec.rooms[n]; return ry * C + rx; };
   const R = {}; for (const n of names) R[n] = idx(n);
@@ -50,11 +112,13 @@ function makeDungeon(spec) {
   const grid = buildDungeon({
     cols: C, rows: Rw, seed: spec.seed, rough: spec.rough, clean: spec.clean, moss: spec.moss,
     rooms: names.map(n => spec.rooms[n]), links, exit: spec.rooms[spec.entry],
-    decorate(room, g) { if (spec.tiles) spec.tiles(n => { const [rx, ry] = spec.rooms[n]; return room(rx, ry); }, g); },
+    decorate(room, g) { const none = { set() {}, rect() {}, get: () => 'W' }; if (spec.tiles) spec.tiles(n => { if (!spec.rooms[n]) return none; const [rx, ry] = spec.rooms[n]; return room(rx, ry); }, g); },
   });
+  if (OV) donjonTiles(grid, spec, OV);
   const A = new Area(spec.id, grid, spec.theme);
   // salles peintes : { salle: 'clé' ou () => 'clé' } → l'image assets/maps/<clé>.png (960 × 544) recouvre le décor tuilé de la salle ; la grille garde les collisions
   // (une fonction choisit la variante selon la sauvegarde, ex. le pont abaissé ; l'image est remise à chaque rerender)
+  if (OV && OV.paint) { spec.paintRooms = spec.paintRooms || {}; for (const [n, v] of Object.entries(OV.paint)) { if (v && v.code) continue; if (v) spec.paintRooms[n] = v; else delete spec.paintRooms[n]; } }
   if (spec.paintRooms) {
     const paint = a => { const x2 = a.layer.getContext('2d'); for (const [n, v] of Object.entries(spec.paintRooms)) { const k = typeof v === 'function' ? v() : v, im = IMG['map_' + k], at = spec.rooms[n]; if (im && at) x2.drawImage(im, at[0] * RW * TP, at[1] * RH * TP, RW * TP, RH * TP); } };
     paint(A); const r0 = A.rerender; A.rerender = function () { r0.call(this); paint(this); };
@@ -65,8 +129,8 @@ function makeDungeon(spec) {
   const rxy = i => [i % C, Math.floor(i / C)];
   const h = {
     R,
-    at: (n, tx, ty) => { const [rx, ry] = spec.rooms[n]; return T(rx, ry, tx, ty); },
-    pos: (n, x, y) => { const [rx, ry] = spec.rooms[n]; return { x: rx * ROOM_W + x, y: ry * ROOM_H + y }; },
+    at: (n, tx, ty) => { if (!spec.rooms[n]) return { x: -9999, y: -9999 }; const [rx, ry] = spec.rooms[n]; return T(rx, ry, tx, ty); },
+    pos: (n, x, y) => { if (!spec.rooms[n]) return { x: -9999, y: -9999 }; const [rx, ry] = spec.rooms[n]; return { x: rx * ROOM_W + x, y: ry * ROOM_H + y }; },
   };
   h.mk = (Cl, n, tx, ty, ...args) => { const p = h.at(n, tx, ty); return new Cl(p.x, p.y, ...args); };
   h.pot = (n, tx, ty) => Object.assign(h.mk(Pot, n, tx, ty), { loot: spec.potLoot || 'pot' });
@@ -75,7 +139,7 @@ function makeDungeon(spec) {
   A.arenas = {};
   for (const [n, ar] of Object.entries(spec.arenas || {})) A.arenas[idx(n)] = ar;
   A.roomDark = room => room === idx(spec.boss) && SAVE[spec.bossFlag] ? 0.12 : (spec.roomDark ? spec.roomDark(room, R) : null);
-  A.makeRoom = function (room) { const n = names.find(k => idx(k) === room), L = []; if (spec.make) spec.make(n, L, h); for (const e of L) if (!e.loot && e instanceof Pot) e.loot = spec.potLoot || 'pot'; return L; };
+  A.makeRoom = function (room) { const n = names.find(k => idx(k) === room); let L = []; if (spec.make) spec.make(n, L, h); L = donjonEnts(spec, OV, n, L, 'make', h); for (const e of L) if (!e.loot && e instanceof Pot) e.loot = spec.potLoot || 'pot'; return L; };
   if (spec.syncTiles) A.syncTiles = spec.syncTiles;
   A.spawn = function () {
     if (spec.migrate) spec.migrate();
@@ -105,7 +169,8 @@ function makeDungeon(spec) {
         }
       }
     }
-    if (spec.fixed) for (const [n, e] of spec.fixed(h)) list.push([idx(n), e]);
+    if (spec.fixed) { const F = spec.fixed(h), by = {}; for (const [n, e] of F) (by[n] = by[n] || []).push(e); for (const n of names) for (const e of donjonEnts(spec, OV, n, by[n] || [], 'fixed', h)) list.push([idx(n), e]); }
+    else if (OV) for (const n of names) for (const e of donjonEnts(spec, OV, n, [], 'fixed', h)) list.push([idx(n), e]);
     placeFixed(this, list);
     const heartRoom = spec.rooms.prison ? 'prison' : spec.boss, heartY = spec.rooms.prison ? 190 : spec.heartY || 170;
     if (SAVE[spec.bossFlag] && !SAVE[spec.heartFlag]) { const p = h.pos(heartRoom, 240, heartY); placeFixed(this, [[idx(heartRoom), Object.assign(new HeartContainer(p.x, p.y), { flag: spec.heartFlag })]]); }
@@ -125,7 +190,7 @@ function makeDungeon(spec) {
   A.start = { x: st.x + 8, y: st.y, dir: 'up' };
   A.exits = { E: G => { const z = G.areas[spec.zone]; G.enter(spec.zone, z.fromDungeon); } };
   A.name = spec.name; A.dark = spec.dark != null ? spec.dark : 0.3;
-  A.h = h;
+  A.h = h; A.spec = spec; A.doorsList = doors; // l'Atelier Donjons lit le plan d'origine
   if (spec.after) spec.after(A, h);
   return A;
 }
