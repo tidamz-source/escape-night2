@@ -122,7 +122,7 @@ const giveKind = g => !g || g === 'key' ? 'key' : g.startsWith('bigkey') ? 'bigk
 function chestUI(e) {
   const g = e.give || 'key', k = giveKind(g), n = k === 'money' ? (+g.split(':')[1] || 20) : 20;
   const so = e.socle || (e.big ? 'jeu' : 'aucun');
-  return `<div class="row">` + fld('Apparence', `<select id="fGb"><option value="0"${e.big ? '' : ' selected'}>Petit coffre</option><option value="1"${e.big ? ' selected' : ''}>Grand coffre</option></select>`) + fld('Socle', `<select id="fGs">${[['aucun', 'Aucun'], ['jeu', 'Marches rondes (jeu)'], ['socle_carre', 'Socle carré'], ['socle_rond', 'Socle rond']].map(([v, t]) => `<option value="${v}"${so === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`) + `</div>` +
+  return `<div class="row">` + fld('Apparence', `<select id="fGb"><option value="0"${e.big ? '' : ' selected'}>Petit coffre</option><option value="1"${e.big ? ' selected' : ''}>Grand coffre</option></select>`) + fld('Socle', `<select id="fGs">${[['aucun', 'Aucun'], ['jeu', 'Marches rondes (jeu)'], ...Object.entries((PIECES.socles || {}).labels || {})].map(([v, t]) => `<option value="${v}"${so === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`) + `</div>` +
     fld('Contenu du coffre', `<select id="fGk">${[['key', 'Petite clé'], ['bigkey', 'Grande clé du donjon'], ['money', 'Écus'], ['piece_coeur', 'Quart de cœur'], ['item', 'Objet…']].map(([v, t]) => `<option value="${v}"${k === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`) +
     (k === 'money' ? fld('Nombre d\'écus', `<input id="fGn" type="number" min="1" value="${n}">`) : '') +
     (k === 'item' ? fld('Objet', `<select id="fGi">${Object.entries(ITEMS).map(([id, it]) => `<option value="${id}"${g === id ? ' selected' : ''}>${esc(it.name)}</option>`).join('')}</select>`) : '');
@@ -289,17 +289,19 @@ function entBox(e) {
   if (e.piece) { const P = PIECES[e.piece.S], s = P && P.sprites[e.piece.s]; if (s) return { x: e.x - s.ox, y: e.y - pieceDy(e.piece) - s.oy, w: s.w, h: s.h, img: PIMG[e.piece.s] }; }
   if (e.cls === 'Decor' && e.o) { const m = MODELS.get(e.o.src), w = e.o.w * e.o.s, h = e.o.h * e.o.s; return { x: e.x - w / 2, y: e.y - (e.o.base - e.o.y), w, h, img: m && m.img }; }
   const ic = ICONS[e.cls]; if (!ic) return { x: e.x - 8, y: e.y - 14, w: 16, h: 16 };
-  if (e.cls === 'Chest') { const so = e.socle || (e.big ? 'jeu' : 'aucun'), l = { jeu: 9, socle_carre: 29, socle_rond: 22 }[so] || 0, k = e.big ? 1.4 : 1, w = Math.max(ic.w / 2 * k, l ? 56 : 0), h = ic.ay / 2 * k + l + (l ? 6 : 0); return { x: e.x - w / 2, y: e.y - h + (l ? 6 : 0), w, h, img: ic.img, chest: { x: e.x - ic.ax / 2, y: e.y - ic.ay / 2, w: ic.w / 2, h: ic.h / 2 } }; }
+  if (e.cls === 'Chest') { const so = e.socle || (e.big ? 'jeu' : 'aucun'), l = socleLift(so), C = CHEST_IMG[e.big ? 'grand' : 'petit'], cw = C ? C.im.width * C.sc : ic.w / 2, ch = C ? C.im.height * C.sc : ic.ay / 2, w = Math.max(cw, l ? 56 : 0), h = ch + l + (l ? 6 : 0); return { x: e.x - w / 2, y: e.y - h + (l ? 6 : 0), w, h, img: ic.img, chest: { x: e.x - ic.ax / 2, y: e.y - ic.ay / 2, w: ic.w / 2, h: ic.h / 2 } }; }
   return { x: e.x - ic.ax / 2, y: e.y - ic.ay / 2, w: ic.w / 2, h: ic.h / 2, img: ic.img };
 }
-const SOCLE_LIFT = { jeu: 9, socle_carre: 29, socle_rond: 22 };
+const socleLift = so => so === 'jeu' ? 9 : so === 'socle_carre' ? 29 : /^socle_rond/.test(so) ? 22 : 0;
+const CHEST_IMG = {}; // les vraies images du jeu : petit coffre (×0,67) et grand coffre (×0,62)
+for (const [k, src, sc] of [['petit', 'assets/deco/chest_closed.png', 0.67], ['grand', 'assets/items/grand_coffre.png', 0.62]]) loadImg(ROOT + src).then(im => { CHEST_IMG[k] = { im, sc }; }).catch(() => {});
 function drawEnt(e, on, lw) {
   const b = entBox(e);
   if (e.cls === 'Chest') { // socle + coffre posé dessus, à l'échelle du jeu
     const so = e.socle || (e.big ? 'jeu' : 'aucun'), P = PIECES.socles, q = P && P.scenes.socles_lib.find(q => q.k === so), sp = q && P.sprites[q.s];
     if (sp && PIMG[q.s]) cx.drawImage(PIMG[q.s], e.x - sp.ox, e.y - sp.oy, sp.w, sp.h);
     else if (so === 'jeu') { cx.fillStyle = '#5a5468'; cx.beginPath(); cx.ellipse(e.x, e.y - 4, 40, 12, 0, 0, 7); cx.fill(); cx.fillStyle = '#8a8498'; cx.beginPath(); cx.ellipse(e.x, e.y - 12, 24, 8, 0, 0, 7); cx.fill(); }
-    if (b.img) { const c0 = b.chest, k = e.big ? 1.4 : 1, w = c0.w * k, h = c0.h * k, l = SOCLE_LIFT[so] || 0; cx.drawImage(b.img, e.x - (e.x - c0.x) * k, e.y - l - (e.y - c0.y) * k, w, h); }
+    { const C = CHEST_IMG[e.big ? 'grand' : 'petit'], l = socleLift(so); if (C) { const w = C.im.width * C.sc, h = C.im.height * C.sc; cx.drawImage(C.im, e.x - w / 2, e.y - l - h + 2, w, h); } else if (b.img) { const c0 = b.chest; cx.drawImage(b.img, c0.x, c0.y - l, c0.w, c0.h); } }
   } else if (b.img) cx.drawImage(b.img, b.x, b.y, b.w, b.h); else { cx.fillStyle = '#ff5fb0'; cx.fillRect(b.x, b.y, b.w, b.h); }
   if (!e.key) { cx.fillStyle = '#5fe0a0'; cx.beginPath(); cx.arc(b.x + b.w, b.y, 2.2, 0, 7); cx.fill(); } // ajouté dans l'atelier
   if (on) { cx.strokeStyle = '#ffd45c'; cx.lineWidth = lw * 2; cx.strokeRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2); cx.fillStyle = '#ffd45c'; cx.fillRect(e.x - 1.5, e.y - 1.5, 3, 3); }
