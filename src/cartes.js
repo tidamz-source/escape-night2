@@ -219,7 +219,7 @@ function carteArea(C, old) {
   (C.sorties || []).forEach((s, i) => { A.exits[String(i + 1)] = G => G.enter(s.vers, ZONE_ARRIVE[s.arrivee] || (G.areas[s.vers] && G.areas[s.vers].start)); });
   // une porte vers une maison que la zone avait déjà garde ses conditions (maison à louer, partie au camping…)
   const oldH = (old && old.houses) || [], lockOf = id => { const h = oldH.find(h => h.id === id); return h && h.o && h.o.locked; };
-  if ((C.portes || []).length || !old) A.houses = (C.portes || []).filter(p => p.vers && !/^phare/.test(p.vers)).map(p => ({ id: p.vers, x: p.x, y: p.y, o: { w: p.w || 3, d: 1, painted: true, locked: p.ferme ? () => p.ferme : lockOf(p.vers) || null } }));
+  if ((C.portes || []).length || !old) A.houses = (C.portes || []).filter(p => p.vers && !/^phare/.test(p.vers)).map(p => ({ id: p.vers, x: p.x, y: p.y, o: { w: p.w || 3, d: 1, painted: true, locked: p.ferme ? () => p.ferme : lockOf(p.vers) || CARTE_LOCKS[p.vers] || null } }));
   const sp0 = old && old.spawn;
   if (old) A.afterSpawn = () => carteRecale(A, C); // après les apparitions du monde et des quêtes (game.js)
   A.spawn = function () {
@@ -261,5 +261,7 @@ function carteRecale(A, C) {
     if (typeof PromoFlag !== 'undefined' && e instanceof PromoFlag) { const d = (C.portes || []).find(p => p.vers === e.shop); if (d) { e.x = d.x + 16; e.y = d.y + 6; } }
   }
 }
+// portes de l'atelier dont l'ouverture dépend de la partie
+const CARTE_LOCKS = { horloge: () => SAVE.cleTour ? null : 'La porte de la tour-horloge est fermée à clé. Anselme, l\'ancien horloger, avait la clé.' };
 let PHARE_SORTIE = null; // sortie du phare vers la Côte quand le phare est posé dans l'atelier
 function applyCartes(areas) { for (const id in CARTES) { try { areas[id] = carteArea(CARTES[id], areas[id]); } catch (e) { console.warn('carte', id, e); } } }

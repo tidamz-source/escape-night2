@@ -27,6 +27,7 @@ PWA jouable en paysage sur mobile, ordinateur et manette.
 - **Donjon 6, le Château de Minuit** (défilé au sud-ouest du lac, éboulement à faire sauter) : 4 × 3 salles, horloges qui figent la salle, une aile par outil pour les cinq sceaux, le Chevalier Minuit (Papa ensorcelé), le Roi Minuit en 3 phases, le lever du soleil, le retour au camping et le générique.
 
 ## Version 8 : la grande mise à jour
+- **8.30.1** : Bourg-Luciole : la porte du bas de la tour-horloge mène à l'atelier d'Anselme (fermée tant qu'on n'a pas sa clé).
 - **8.30.0** : la Côte refaite dans l'Atelier Carte (nouveau fond, phare, maison de l'artificière, palmiers) : la porte du phare, son gardien et la lanterne rallumée suivent le phare posé ; Bourg-Luciole (pieds des arbres, seuils des portes) et camping (pancarte) retouchés.
 - **8.29.1** : ateliers Carte, Donjons et Collisions : bibliothèque zip embarquée dans le dépôt (plus de dépendance au CDN), bouton « Télécharger » de secours si le navigateur bloque le téléchargement, message d'erreur clair si l'export échoue.
 - **8.29.0** : 5 nouveaux braséros pxl à flamme animée (trépied de fer, colonne de pierre, coupe de bronze, corbeille de fer, foyer de pierres) dans la bibliothèque « Objets » de l'Atelier Donjons ; l'apparence de chaque braséro (d'origine ou ajouté) se choisit dans l'inspecteur.
