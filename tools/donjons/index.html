@@ -116,7 +116,20 @@ const LIB = {
 };
 const NOMS = { Pot: 'Pot', Bush: 'Buisson', Barrel: 'Tonneau', Chest: 'Coffre', KeyPickup: 'Clé au sol', Block: 'Bloc à pousser', Brazier: 'Brasero', Torch: 'Torche', Sign: 'Panneau', Plate: 'Dalle', Crystal: 'Cristal', HealSpring: 'Source de soin', Boulder: 'Rocher', Bat: 'Chauve-souris', BigBat: 'Grande chauve-souris', Crow: 'Corbeau', Gargoyle: 'Gargouille', Crab: 'Crabe', CrystalSpider: 'Araignée de cristal', Eel: 'Anguille', Raccoon: 'Raton', Boar: 'Sanglier', Gnome: 'Gnome', Shadow: 'Ombre', SkeletonKnight: 'Chevalier squelette', Squirrel: 'Écureuil', Wisp: 'Feu follet', BigWisp: 'Grand feu follet', BigCrow: 'Grand corbeau', BigGargoyle: 'Grande gargouille', GiantCrab: 'Crabe géant', GiantRaccoon: 'Raton géant', MidnightKnight: 'Chevalier de Minuit', BlackGuard: 'Garde noir', GreatShadow: 'La Grande Ombre', GreatOwl: 'Le Grand Hibou', IronMole: 'La Taupe de fer', WhirlQueen: 'La Reine des remous', IronKnight: 'Le Chevalier de fer', MidnightKing: 'Le Roi Minuit' };
 const FIXED = new Set(['DonjonPiece', 'Chest', 'KeyPickup', 'Block', 'Brazier', 'Torch', 'Sign', 'Decor', 'Plate', 'Crystal', 'HealSpring', 'Barrel', 'Boulder']);
-const GIVES = ['key', 'money', 'bigkey', 'bombs', 'heartpiece', 'potion', 'arrows'];
+// contenu des coffres : key · bigkey:<donjon> · money:<n> · piece_coeur · un objet de data/items.json
+let ITEMS = {};
+const giveKind = g => !g || g === 'key' ? 'key' : g.startsWith('bigkey') ? 'bigkey' : g.startsWith('money') ? 'money' : g === 'piece_coeur' ? 'piece_coeur' : 'item';
+function chestUI(e) {
+  const g = e.give || 'key', k = giveKind(g), n = k === 'money' ? (+g.split(':')[1] || 20) : 20;
+  return fld('Contenu du coffre', `<select id="fGk">${[['key', 'Petite clé'], ['bigkey', 'Grande clé du donjon'], ['money', 'Écus'], ['piece_coeur', 'Quart de cœur'], ['item', 'Objet…']].map(([v, t]) => `<option value="${v}"${k === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`) +
+    (k === 'money' ? fld('Nombre d\'écus', `<input id="fGn" type="number" min="1" value="${n}">`) : '') +
+    (k === 'item' ? fld('Objet', `<select id="fGi">${Object.entries(ITEMS).map(([id, it]) => `<option value="${id}"${g === id ? ' selected' : ''}>${esc(it.name)}</option>`).join('')}</select>`) : '');
+}
+function bindChest(e) {
+  bind('fGk', v => { commit(); e.give = v === 'key' ? 'key' : v === 'bigkey' ? 'bigkey:' + did : v === 'money' ? 'money:20' : v === 'piece_coeur' ? 'piece_coeur' : Object.keys(ITEMS)[0]; renderInsp(); }, 'change');
+  bindCommit('fGn'); bind('fGn', v => { e.give = 'money:' + Math.max(1, Math.round(+v) || 1); });
+  bind('fGi', v => { commit(); e.give = v; }, 'change');
+}
 
 let BASE = null, D = null, did = 'cave', view = 'plan', room = null, sel = null, brush = '_', placing = null, libCat = 'Monstres';
 let undo = [], redo = [];
@@ -187,7 +200,7 @@ function applyOV(base, ov) {
   if (ov.paint) for (const [n, v] of Object.entries(ov.paint)) S.paint[n] = v;
   for (const n of Object.keys(S.rooms)) {
     const E = (ov.ents || {})[n] || {}, rm = new Set(E.removed || []), mv = E.moved || {};
-    S.ents[n] = (S.ents[n] || []).filter(e => !rm.has(e.key)).map(e => mv[e.key] ? Object.assign(e, { x: mv[e.key][0], y: mv[e.key][1] }) : e);
+    S.ents[n] = (S.ents[n] || []).filter(e => !rm.has(e.key)).map(e => mv[e.key] ? Object.assign(e, { x: mv[e.key][0], y: mv[e.key][1] }) : e).map(e => (E.props || {})[e.key] ? Object.assign(e, E.props[e.key]) : e);
     for (const a of E.added || []) S.ents[n].push(Object.assign({ cls: a.type }, a, { type: undefined }));
     if (!S.tiles[n]) S.tiles[n] = blankTiles();
   }
@@ -299,7 +312,7 @@ cv.addEventListener('pointerdown', e => {
   }
   if (view === 'sol') { commit(); drag = { kind: 'paint' }; paintAt(w, e.button === 2); return; }
   // salle : entités
-  if (placing) { commit(); const [px, py] = snapPiece(placing.piece, w.x, w.y, e), ne = Object.assign({ cls: placing.cls, x: px, y: py, src: FIXED.has(placing.cls) ? 'fixed' : 'make' }, placing.o ? { o: clone(placing.o) } : {}, placing.piece ? { piece: clone(placing.piece) } : {}, placing.cls === 'Chest' ? { give: 'money', flag: `c_${did}_${room}_${Date.now() % 100000}` } : {}); (D.ents[room] = D.ents[room] || []).push(ne); pieceTiles(ne); sel = { k: 'ent', e: ne }; if (!e.altKey) placing = null; renderLeft(); renderInsp(); return; }
+  if (placing) { commit(); const [px, py] = snapPiece(placing.piece, w.x, w.y, e), ne = Object.assign({ cls: placing.cls, x: px, y: py, src: FIXED.has(placing.cls) ? 'fixed' : 'make' }, placing.o ? { o: clone(placing.o) } : {}, placing.piece ? { piece: clone(placing.piece) } : {}, placing.cls === 'Chest' ? { give: 'money:20', flag: `c_${did}_${room}_${Date.now() % 100000}` } : {}); (D.ents[room] = D.ents[room] || []).push(ne); pieceTiles(ne); sel = { k: 'ent', e: ne }; if (!e.altKey) placing = null; renderLeft(); renderInsp(); return; }
   const hit = [...(D.ents[room] || [])].sort((a, b) => entZ(b) - entZ(a)).find(en => { const b = entBox(en); return w.x >= b.x && w.x <= b.x + b.w && w.y >= b.y && w.y <= b.y + b.h; });
   if (hit) { if (e.button === 2) { commit(); delEnt(hit); return; } sel = { k: 'ent', e: hit }; commit(); drag = { kind: 'ent', e: hit, dx: w.x - hit.x, dy: w.y - hit.y, moved: false }; renderInsp(); return; }
   sel = null; renderInsp(); panning = { x: e.clientX, y: e.clientY, ox: cam.ox, oy: cam.oy };
@@ -399,10 +412,11 @@ function renderInsp() {
   if (sel && sel.k === 'ent') {
     const e = sel.e, nom = e.piece ? pieceNom(e.piece) : e.cls === 'Decor' ? (MODELS.get(e.o.src) || {}).nom || 'Décor' : NOMS[e.cls] || e.cls;
     let h = `<div class="sect">${e.key ? 'Élément du jeu' : 'Ajouté dans l\'atelier'}</div><p>${esc(nom)}</p>` + `<div class="row">${fld('X', `<input id="fX" type="number" value="${e.x}">`)}${fld('Y (pied)', `<input id="fY" type="number" value="${e.y}">`)}</div>`;
+    if (e.cls === 'Chest') h += chestUI(e);
     if (e.piece) h += `<p class="small">Décor peint du donjon${e.piece.t ? ' : ses cases de collision le suivent quand tu le déplaces' : ''}.</p>`;
     else if (e.key) h += `<p class="small">Tu peux le déplacer ou le retirer. Son comportement (réglages, conditions d'apparition) reste celui du jeu.</p>`;
     else {
-      if (e.cls === 'Chest') h += fld('Contenu', `<input id="fGive" list="dlG" value="${esc(e.give || '')}"><datalist id="dlG">${GIVES.map(g => `<option value="${g}">`).join('')}</datalist>`) + fld('Drapeau (unique)', `<input id="fFlag" value="${esc(e.flag || '')}">`) + `<label class="chk"><input type="checkbox" id="fBig"${e.big ? ' checked' : ''}> Gros coffre</label>`;
+      if (e.cls === 'Chest') h += fld('Drapeau (unique)', `<input id="fFlag" value="${esc(e.flag || '')}">`) + `<label class="chk"><input type="checkbox" id="fBig"${e.big ? ' checked' : ''}> Gros coffre</label>`;
       if (e.cls === 'KeyPickup' || e.cls === 'Plate') h += fld('Drapeau (unique)', `<input id="fFlag" value="${esc(e.flag || '')}">`);
       if (e.cls === 'Plate') h += `<label class="chk"><input type="checkbox" id="fHold"${e.hold ? ' checked' : ''}> Seulement tant qu'un poids reste dessus</label>`;
       if (e.cls === 'Sign') h += fld('Texte', `<textarea id="fTxt">${esc(e.texte || '')}</textarea>`);
@@ -412,7 +426,7 @@ function renderInsp() {
     h += `<div class="row"><button class="btn" id="bDup">Dupliquer</button><button class="btn dan" id="bDel">Retirer</button></div>`;
     $('insp').innerHTML = h;
     bindCommit('fX'); bind('fX', v => { e.x = +v; pieceTiles(e); }); bindCommit('fY'); bind('fY', v => { e.y = +v; pieceTiles(e); });
-    bindCommit('fGive'); bind('fGive', v => { e.give = v.trim(); }); bindCommit('fFlag'); bind('fFlag', v => { e.flag = v.trim(); }); bind('fBig', v => { commit(); e.big = v; }, 'change');
+    if (e.cls === 'Chest') bindChest(e); bindCommit('fFlag'); bind('fFlag', v => { e.flag = v.trim(); }); bind('fBig', v => { commit(); e.big = v; }, 'change');
     bind('fHold', v => { commit(); e.hold = v; }, 'change'); bindCommit('fTxt'); bind('fTxt', v => { e.texte = v; }); bindCommit('fGrp'); bind('fGrp', v => { e.group = v.trim(); });
     $('bDel').onclick = () => { commit(); delEnt(e); };
     $('bDup').onclick = () => { commit(); const c = clone(e); delete c.key; delete c.cells; c.x += 16; c.y += 16; if (c.flag) c.flag += '_2'; D.ents[room].push(c); pieceTiles(c); sel = { k: 'ent', e: c }; renderInsp(); };
@@ -473,6 +487,8 @@ function overrideOf() {
     const base = BASE.ents[n] || [], cur = D.ents[n] || [], byKey = new Map(cur.filter(e => e.key).map(e => [e.key, e])), E = {};
     const removed = base.filter(b => !byKey.has(b.key)).map(b => b.key), moved = {};
     for (const b of base) { const c = byKey.get(b.key); if (c && (c.x !== b.x || c.y !== b.y)) moved[b.key] = [c.x, c.y]; }
+    const props = {}; for (const b of base) { const c = byKey.get(b.key); if (c && b.cls === 'Chest' && (c.give || 'key') !== (b.give || 'key')) props[b.key] = { give: c.give }; }
+    if (Object.keys(props).length) E.props = props;
     const added = cur.filter(e => !e.key).map(e => { const a = { type: e.cls, x: e.x, y: e.y, src: FIXED.has(e.cls) ? 'fixed' : 'make' }; for (const k of ['flag', 'give', 'big', 'texte', 'hold', 'group']) if (e[k] != null && e[k] !== '') a[k] = e[k]; if (e.o) a.o = Object.assign({}, e.o, { x: 0, y: 0 }); if (e.piece) a.piece = e.piece; return a; });
     if (removed.length) E.removed = removed; if (Object.keys(moved).length) E.moved = moved; if (added.length) E.added = added;
     if (Object.keys(E).length) ov.ents[n] = E;
@@ -495,7 +511,7 @@ $('bUndo').onclick = doUndo; $('bRedo').onclick = doRedo;
 $('selD').innerHTML = DONJONS.map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); $('selD').onchange = e => openDonjon(e.target.value);
 addEventListener('resize', () => { resize(); });
 (function loop() { draw(); requestAnimationFrame(loop); })();
-(async () => { resize(); await loadIcons(); await loadModels(); await loadPieces(); const last = (() => { try { return localStorage.getItem('atelier-donjons-last'); } catch (e) { return null; } })() || 'cave'; $('selD').value = last; await openDonjon(last); })();
+(async () => { resize(); try { const J = await fetch(ROOT + 'data/items.json', { cache: 'no-store' }).then(r => r.json()); ITEMS = J.items || J; } catch (e) {} await loadIcons(); await loadModels(); await loadPieces(); const last = (() => { try { return localStorage.getItem('atelier-donjons-last'); } catch (e) { return null; } })() || 'cave'; $('selD').value = last; await openDonjon(last); })();
 $('selD').addEventListener('change', e => { try { localStorage.setItem('atelier-donjons-last', e.target.value); } catch (er) {} });
 
 </script>

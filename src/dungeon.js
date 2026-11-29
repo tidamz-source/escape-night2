@@ -55,18 +55,28 @@ function donjonEnts(spec, OV, n, L, src, h) {
   const E = OV.ents[n] || {}, rm = new Set(E.removed || []), mv = E.moved || {}, out = [];
   for (const e of L) {
     if (e.x < -9000) continue; const k = donjonKey(n, e, h); if (rm.has(k)) continue;
+    if (E.props && E.props[k] && E.props[k].give && e instanceof Chest) { e.give = donjonGive(E.props[k].give, spec); e.msg = donjonChestMsg(e.give); } // contenu changé dans l'atelier
     if (mv[k]) { const p = h.pos(n, mv[k][0], mv[k][1]), dx = p.x - e.x, dy = p.y - e.y; e.x = p.x; e.y = p.y; if (e.sx != null) { e.sx += dx; e.sy += dy; } if (e.gy != null) e.gy += dy; }
     out.push(e);
   }
-  for (const a of E.added || []) { if ((a.src || donjonSrc(a.type)) !== src) continue; const e = donjonMake(a, h.pos(n, a.x, a.y)); if (e) out.push(e); }
+  for (const a of E.added || []) { if ((a.src || donjonSrc(a.type)) !== src) continue; const e = donjonMake(a, h.pos(n, a.x, a.y), spec); if (e) out.push(e); }
   return out;
 }
 const DONJON_FIXED = new Set(['DonjonPiece', 'Chest', 'KeyPickup', 'Block', 'Brazier', 'Torch', 'Sign', 'Decor', 'Plate', 'Crystal', 'HealSpring', 'Barrel', 'Boulder']);
 const donjonSrc = t => DONJON_FIXED.has(t) ? 'fixed' : 'make';
-function donjonMake(a, p) {
+// contenu d'un coffre : key · bigkey:<donjon> · money:<n> · piece_coeur · un objet de data/items.json
+const donjonGive = (g, spec) => g === 'money' ? 'money:20' : g === 'bigkey' ? 'bigkey:' + ((spec && spec.id) || '') : g || 'key';
+function donjonChestMsg(g) {
+  if (g === 'key') return [{ text: 'Une petite clé ! Elle ouvre une porte de ce donjon.' }];
+  if (g.startsWith('bigkey:')) return [{ text: 'La grande clé du donjon ! Elle ouvre la porte du maître des lieux.' }];
+  if (g.startsWith('money:')) return [{ text: `Tu as trouvé ${g.slice(6)} écus !` }];
+  if (g === 'piece_coeur') return undefined; // le jeu écrit lui-même le message du quart de cœur
+  const it = typeof DATA !== 'undefined' && DATA.items && DATA.items[g]; return [{ text: `Tu as trouvé : ${it ? it.name : g} !` }];
+}
+function donjonMake(a, p, spec) {
   try {
     if (a.type === 'Decor') return new CarteObj(Object.assign({}, a.o, { x: Math.round(p.x - a.o.w * a.o.s / 2), y: Math.round(p.y - (a.o.base - a.o.y)), base: p.y, poly: (a.o.poly || []).map(([x, y]) => [x - a.o.x + Math.round(p.x - a.o.w * a.o.s / 2), y - a.o.base + p.y]) }));
-    if (a.type === 'Chest') return new Chest(p.x, p.y, { flag: a.flag || 'dchest_' + Math.round(p.x) + '_' + Math.round(p.y), give: a.give || 'money', big: !!a.big });
+    if (a.type === 'Chest') { const give = donjonGive(a.give, spec); return new Chest(p.x, p.y, { flag: a.flag || 'dchest_' + Math.round(p.x) + '_' + Math.round(p.y), give, big: !!a.big, msg: donjonChestMsg(give) }); }
     if (a.type === 'KeyPickup') return new KeyPickup(p.x, p.y, a.flag || 'dkey_' + Math.round(p.x) + '_' + Math.round(p.y));
     if (a.type === 'Sign') return new Sign(p.x, p.y, [{ text: a.texte || '…' }]);
     if (a.type === 'Plate') return new Plate(p.x, p.y, a.flag || 'dplate', { hold: !!a.hold });
