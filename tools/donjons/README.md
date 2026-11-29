@@ -25,3 +25,5 @@ node tools/donjon-peint/pieces_build.js          # fonds nus + sprites des pièc
 python3 tools/donjon-peint/pieces_assets.py      # assets/maps/<fond>.png nus, assets/donjons/pieces/<script>.json + PNG (×2, halo lumineux à part)
 node tools/donjons/extract.js                    # puis relevé (serveur lancé)
 ```
+
+Socles à marches (pour les coffres) : `tools/donjon-peint/socles.px.js` → `node tools/donjon-peint/pieces_build.js socles && python3 tools/donjon-peint/pieces_assets.py socles`.

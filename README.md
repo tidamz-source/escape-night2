@@ -27,6 +27,7 @@ PWA jouable en paysage sur mobile, ordinateur et manette.
 - **Donjon 6, le Château de Minuit** (défilé au sud-ouest du lac, éboulement à faire sauter) : 4 × 3 salles, horloges qui figent la salle, une aile par outil pour les cinq sceaux, le Chevalier Minuit (Papa ensorcelé), le Roi Minuit en 3 phases, le lever du soleil, le retour au camping et le générique.
 
 ## Version 8 : la grande mise à jour
+- **8.27.0** : deux socles à marches pxl (carré en pierre, rond en marbre et or) dans « Décor des donjons » ; Atelier Donjons : apparence des coffres (petit / grand) et socle (aucun, marches rondes du jeu, socle carré, socle rond), le coffre trône dessus.
 - **8.26.3** : pancartes : le texte se tape dès qu'on la pose (Atelier Carte et Atelier Donjons), en haut de l'inspecteur ; tout objet PNG peut recevoir un texte, y compris dans les donjons.
 - **8.26.2** : Atelier Donjons : texte des tablettes modifiable (une bulle par paragraphe, « @Héros : … » pour faire parler le héros) ; bibliothèque « Décor des donjons » commune aux 6 donjons.
 - **8.26.1** : Atelier Donjons : contenu des coffres modifiable (petite clé, grande clé, écus, quart de cœur ou n'importe quel objet), y compris pour les coffres d'origine ; le message d'ouverture suit le contenu.

@@ -156,7 +156,10 @@ class Chest {
   constructor(x, y, o = {}) {
     this.x = x; this.y = y; this.flag = o.flag || 'chest'; this.give = o.give || 'key'; this.big = !!o.big; this.painted = !!o.painted; // painted : le coffre est déjà peint sur la carte, on ne dessine que le faisceau
     this.reveal = o.reveal || null; this.msg = o.msg; this.w = this.big ? 36 : 16; this.h = this.big ? 14 : 8; this.t = 0; this.shown = !this.hidden;
-    this.lift = this.big ? 9 : 0; // les gros coffres trônent sur un piédestal à marches, visible même avant que le coffre apparaisse
+    // socle : 'jeu' = les marches rondes dessinées ici (par défaut sous les gros coffres), 'aucun', ou une pièce de décor à marches (Atelier Donjons : socle_carre, socle_rond)
+    this.socle = o.socle || (this.big ? 'jeu' : 'aucun'); const SL = { jeu: 9, socle_carre: 29, socle_rond: 22 };
+    this.lift = SL[this.socle] || 0; // le coffre trône sur son socle, visible même avant que le coffre apparaisse
+    if (this.lift > 9) { this.w = 44; this.h = 14; }
   }
   get open() { return !!SAVE[this.flag]; }
   get hidden() { const r = this.reveal; return !!r && !(Array.isArray(r) ? r.every(f => SAVE[f]) : SAVE[r]); } // reveal : un drapeau ou une liste de drapeaux
@@ -212,8 +215,12 @@ class Chest {
       if (this.hidden) { const g = 0.5 + 0.5 * Math.sin(this.t * 2); D(-6, -21, 12, 2, `rgba(255,226,122,${0.25 + g * 0.3})`); D(-2, -25, 4, 10, `rgba(255,226,122,${0.15 + g * 0.2})`); }
     });
   }
+  drawSocle() { // socle à marches de l'Atelier Donjons (assets/donjons/pieces/socles)
+    const P = typeof DONJON_PIECES !== 'undefined' && DONJON_PIECES.socles, q = P && P.scenes.socles_lib.find(q => q.k === this.socle), sp = q && P.sprites[q.s], im = sp && IMG['dpc_' + q.s];
+    if (im) ctx.drawImage(im, Math.round(this.x - sp.ox), Math.round(this.y - sp.oy), sp.w, sp.h);
+  }
   draw() {
-    if (this.big) this.drawPedestal();
+    if (this.socle === 'jeu') this.drawPedestal(); else if (this.socle !== 'aucun') this.drawSocle();
     if (this.hidden) return;
     const by = this.y - this.lift;
     if (this.painted) return this.drawBeam(by);
