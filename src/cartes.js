@@ -219,7 +219,7 @@ function carteArea(C, old) {
   (C.sorties || []).forEach((s, i) => { A.exits[String(i + 1)] = G => G.enter(s.vers, ZONE_ARRIVE[s.arrivee] || (G.areas[s.vers] && G.areas[s.vers].start)); });
   // une porte vers une maison que la zone avait déjà garde ses conditions (maison à louer, partie au camping…)
   const oldH = (old && old.houses) || [], lockOf = id => { const h = oldH.find(h => h.id === id); return h && h.o && h.o.locked; };
-  if ((C.portes || []).length || !old) A.houses = (C.portes || []).map(p => ({ id: p.vers, x: p.x, y: p.y, o: { w: p.w || 3, d: 1, painted: true, locked: p.ferme ? () => p.ferme : lockOf(p.vers) || null } }));
+  if ((C.portes || []).length || !old) A.houses = (C.portes || []).filter(p => p.vers && !/^phare/.test(p.vers)).map(p => ({ id: p.vers, x: p.x, y: p.y, o: { w: p.w || 3, d: 1, painted: true, locked: p.ferme ? () => p.ferme : lockOf(p.vers) || null } }));
   const sp0 = old && old.spawn;
   if (old) A.afterSpawn = () => carteRecale(A, C); // après les apparitions du monde et des quêtes (game.js)
   A.spawn = function () {
@@ -253,7 +253,13 @@ function carteRecale(A, C) {
     if (e instanceof Sign && e.ghost && !e.carteSign) { let best = null, bd = 48; for (const o of signs) { const d = Math.hypot(o.x + o.w * o.s / 2 - e.x, o.base - e.y); if (d < bd) { bd = d; best = o; } } if (best) { e.x = best.x + best.w * best.s / 2; e.y = best.base; } else e.dead = true; } // panneau peint sur l'ancien fond sans pancarte posée : il disparaît
     if (typeof ClockTower !== 'undefined' && e instanceof ClockTower) { const t = (C.objets || []).find(o => o.cadran); if (t) { const ix = t.flip ? t.w - t.cadran[0] : t.cadran[0]; e.dial = [Math.round((t.x + ix * t.s - e.x) * 2), Math.round((t.y + t.cadran[1] * t.s - e.y) * 2)]; } } // le cadran animé sur celui de la tour posée
     if (typeof CrowNest !== 'undefined' && e instanceof CrowNest) { let best = null, bd = 64; for (const o of C.objets || []) { if (!/arbre|tree|oak|pine|chene|sapin/i.test(o.src)) continue; const d = Math.abs(o.x + o.w * o.s / 2 - e.x) + Math.abs(o.base - e.gy) * 0.5; if (d < bd) { bd = d; best = o; } } if (best) { const dx = best.x + best.w * best.s / 2 - e.x, dy = best.base - 3 - e.gy; e.x += dx; e.gy += dy; e.y += dy; } } // le nid suit son arbre
+    // le phare (Côte) : sa porte à quête, son gardien et sa lanterne suivent le phare posé dans l'atelier
+    const ph = (C.portes || []).find(p => /^phare/.test(p.vers)), po = ph && (C.objets || []).find(o => /phare/i.test(o.src));
+    if (ph && typeof LighthouseDoor !== 'undefined' && e instanceof LighthouseDoor) { e.x = ph.x; e.y = ph.y - 8; PHARE_SORTIE = { x: ph.x, y: ph.y + 12, dir: 'down' }; }
+    if (ph && e instanceof NPC && e.o && e.o.look === 'gardien') { e.x = ph.x + 30; e.y = ph.y + 22; }
+    if (po && typeof LightSpot !== 'undefined' && e instanceof LightSpot && e.light && e.light.oy) { const cx = po.x + po.w * po.s / 2, ly = po.y + po.h * po.s * 0.16; e.x = cx; e.y = po.base; e.lightPos = [cx, ly]; }
     if (typeof PromoFlag !== 'undefined' && e instanceof PromoFlag) { const d = (C.portes || []).find(p => p.vers === e.shop); if (d) { e.x = d.x + 16; e.y = d.y + 6; } }
   }
 }
+let PHARE_SORTIE = null; // sortie du phare vers la Côte quand le phare est posé dans l'atelier
 function applyCartes(areas) { for (const id in CARTES) { try { areas[id] = carteArea(CARTES[id], areas[id]); } catch (e) { console.warn('carte', id, e); } } }

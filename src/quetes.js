@@ -389,7 +389,7 @@ function buildPhareFloor(n) {
   if (n > 1 && n < 5) for (let i = 0; i < n; i++) T.set(6 + i * 2, 6 + (i % 2) * 2, '#'); // des caisses de plus en plus nombreuses (le rez-de-chaussée est le logis du gardien)
   const A = new Area('phare' + n, g, 'tower'); A.name = n === 1 ? 'Le phare · chez le gardien' : `Le phare · étage ${n}`; A.dark = 0.45;
   A.start = { x: (down + 1) * TS, y: (h - 2) * TS + 8, dir: 'up' }; A.top = { x: (up + 1) * TS, y: 3 * TS, dir: 'down' };
-  A.exits = { 1: Gm => n === 1 ? Gm.enter('cote', { x: 612, y: 42 * TS + 12, dir: 'down' }) : Gm.enter('phare' + (n - 1), Gm.areas['phare' + (n - 1)].top), 2: Gm => Gm.enter('phare' + (n + 1), Gm.areas['phare' + (n + 1)].start) };
+  A.exits = { 1: Gm => n === 1 ? Gm.enter('cote', (typeof PHARE_SORTIE !== 'undefined' && PHARE_SORTIE) || { x: 612, y: 42 * TS + 12, dir: 'down' }) : Gm.enter('phare' + (n - 1), Gm.areas['phare' + (n - 1)].top), 2: Gm => Gm.enter('phare' + (n + 1), Gm.areas['phare' + (n + 1)].start) };
   A.spawn = function () {
     this.ents = [new Brazier(3 * TS, 3 * TS), new Brazier(17 * TS, 3 * TS)];
     if (n === 1) { // le logis du gardien : on le traverse pour monter

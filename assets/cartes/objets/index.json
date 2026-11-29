@@ -831,5 +831,135 @@
    ]
   ],
   "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/maison_artifice_2.png",
+  "nom": "maison_artifice",
+  "cat": "Bâtiments",
+  "s": 0.5,
+  "base": 296,
+  "poly": [
+   [
+    70,
+    260
+   ],
+   [
+    250,
+    260
+   ],
+   [
+    250,
+    300
+   ],
+   [
+    70,
+    300
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/palmier1.png",
+  "nom": "palmier1",
+  "cat": "Arbres",
+  "s": 0.5,
+  "base": 169,
+  "poly": [
+   [
+    24,
+    133
+   ],
+   [
+    85,
+    133
+   ],
+   [
+    85,
+    173
+   ],
+   [
+    24,
+    173
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/palmier2.png",
+  "nom": "palmier2",
+  "cat": "Arbres",
+  "s": 0.5,
+  "base": 188,
+  "poly": [
+   [
+    39,
+    152
+   ],
+   [
+    139,
+    152
+   ],
+   [
+    139,
+    192
+   ],
+   [
+    39,
+    192
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/palmier3.png",
+  "nom": "palmier3",
+  "cat": "Arbres",
+  "s": 0.5,
+  "base": 139,
+  "poly": [
+   [
+    27,
+    103
+   ],
+   [
+    96,
+    103
+   ],
+   [
+    96,
+    143
+   ],
+   [
+    27,
+    143
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/phare_2.png",
+  "nom": "phare",
+  "cat": "Bâtiments",
+  "s": 0.5,
+  "base": 230,
+  "poly": [
+   [
+    56,
+    194
+   ],
+   [
+    200,
+    194
+   ],
+   [
+    200,
+    234
+   ],
+   [
+    56,
+    234
+   ]
+  ],
+  "fade": true
  }
 ]
