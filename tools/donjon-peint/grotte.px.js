@@ -11,6 +11,7 @@ pal({
   s: "#5a4c2a", S: "#86703e", p: "#857a66", P: "#968a74", j: "#6a604e", z: "#9ff6ff", Z: "#4ab8d0", v: "#c8c0a8", V: "#8a8270",
 })
 ramps("kxwtT", "kFfhH", "kabcdl", "kmMg", "kRre", "kYoy", "kiI", "qQuU", "kBnN", "ksS", "jpP", "kZz", "kVv")
+include('pieces.px.js')
 const TS = 16, CW = 30, CH = 17
 const hash = (x, y, s = 0) => { let n = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296 }
 const SOLIDISH = new Set(["W"])
@@ -22,7 +23,9 @@ function room(name, MAP, decorFloor, decorTop, opts = {}) {
   const isFloor = (x, y) => !isWall(x, y) && !isWater(x, y)
   const S = { at, isWall, isWater, isFloor }
   const each = (fn) => { for (let ty = 0; ty < CH; ty++) for (let tx = 0; tx < CW; tx++) fn(tx, ty) }
+  if (piecesSkip()) return
   scene(name, { w: CW * TS, h: CH * TS, bg: "k" },
+    pieceRoom(name),
     layer("sol", (c) => each((tx, ty) => {
       if (!isFloor(tx, ty)) return
       const slabW = opts.slab || 32
@@ -137,7 +140,7 @@ function room(name, MAP, decorFloor, decorTop, opts = {}) {
 }
 
 // ---------- éléments partagés ----------
-function pillarBroken(c, X, Y) {
+let pillarBroken = function (c, X, Y) {
   c.ellipse(X + 8, Y + 14, 8, 3, "k")
   c.rect(X + 1, Y + 9, 14, 5, "f"); c.hline(X + 1, Y + 9, 14, "H"); c.hline(X + 1, Y + 13, 14, "F")
   c.rect(X + 3, Y - 6, 10, 15, "f")
@@ -145,15 +148,15 @@ function pillarBroken(c, X, Y) {
   c.poly([X + 3, Y - 6, X + 13, Y - 9, X + 13, Y - 6], "f"); c.line(X + 3, Y - 6, X + 13, Y - 9, "H")
   c.px(X + 2, Y + 8, "h"); c.px(X + 14, Y + 12, "h")
 }
-function pillarCrystal(c, X, Y) {     // socle portant un cristal de luciole
+let pillarCrystal = function (c, X, Y) {     // socle portant un cristal de luciole
   c.ellipse(X + 8, Y + 14, 8, 3, "k")
   c.rect(X + 2, Y + 6, 12, 8, "f"); c.hline(X + 2, Y + 6, 12, "H"); c.vline(X + 2, Y + 6, 8, "h"); c.hline(X + 2, Y + 13, 12, "F")
   c.poly([X + 5, Y + 6, X + 8, Y - 8, X + 11, Y + 6], "Z"); c.line(X + 8, Y - 7, X + 6, Y + 5, "z"); c.px(X + 8, Y - 6, "z")
 }
-function pillarGilded(c, X, Y) {
-  pillarBroken(c, X, Y); c.hline(X + 3, Y + 1, 10, "Y"); c.hline(X + 3, Y + 2, 10, "o"); c.hline(X + 1, Y + 9, 14, "o")
+let pillarGilded = function (c, X, Y) {
+  pillarBrokenRaw(c, X, Y); c.hline(X + 3, Y + 1, 10, "Y"); c.hline(X + 3, Y + 2, 10, "o"); c.hline(X + 1, Y + 9, 14, "o")
 }
-function banner(c, bx, by, emblem = "luciole", torn = false) {
+let banner = function (c, bx, by, emblem = "luciole", torn = false) {
   c.hline(bx - 1, by, 18, "i"); c.px(bx - 2, by, "I"); c.px(bx + 17, by, "I")
   c.rect(bx, by + 1, 16, 21, "r"); c.vline(bx, by + 1, 21, "R"); c.vline(bx + 15, by + 1, 21, "R")
   c.vline(bx + 1, by + 1, 21, "Y"); c.vline(bx + 14, by + 1, 21, "Y")
@@ -165,10 +168,22 @@ function banner(c, bx, by, emblem = "luciole", torn = false) {
   if (torn) { c.poly([bx + 9, by + 18, bx + 16, by + 14, bx + 16, by + 32, bx + 6, by + 32], "_"); c.line(bx + 9, by + 18, bx + 15, by + 15, "R") }
   c.hline(bx + 2, by + 19, 12, "R")
 }
-function ringIron(c, x, y) { c.ring(x, y + 3, 2, "i"); c.px(x, y, "I"); c.vline(x, y + 6, 3, "R") }
+let ringIron = function (c, x, y) { c.ring(x, y + 3, 2, "i"); c.px(x, y, "I"); c.vline(x, y + 6, 3, "R") }
 function streaks(c, list) { for (const [x, y, len] of list) c.vline(x, y, len, "F") }
 function cracks(c, list) { for (const pts of list) for (let i = 1; i < pts.length; i++) c.line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], "a") }
 function inlayRing(c, cx, cy, r, k1, k2) { c.ring(cx, cy, r, k1); c.ring(cx, cy, r - 1, k2); c.ring(cx, cy, r - 3, k1) }
+
+let chain = function (c, x, y0, len) { for (let y = y0; y < y0 + len; y += 3) { c.px(x, y, "i"); c.px(x, y + 1, "I") } c.ring(x, y0 + len + 2, 2, "I") }
+// pièces déplaçables (Atelier Donjons)
+const pil = { base: a => a[1] + 14, tiles: a => [[Math.round(a[0] / 16), Math.round(a[1] / 16)]] }
+const pillarBrokenRaw = pillarBroken
+pillarBroken = piece('grotte_pilier', 'Pilier brisé', pillarBroken, pil)
+pillarCrystal = piece('grotte_pilier_cristal', 'Socle de cristal', pillarCrystal, pil)
+pillarGilded = piece('grotte_pilier_dore', 'Pilier doré', pillarGilded, pil)
+banner = piece('grotte_banniere', 'Bannière', banner)
+ringIron = piece('grotte_anneau', 'Anneau de fer', ringIron)
+chain = piece('grotte_chaine', 'Chaîne', chain)
+var PIECE_GLOWS = () => [glow("g", { r: 3, strength: 0.3, bands: 2 }), glow("z", { r: 10, strength: 0.4, bands: 3 })]
 
 // ---------- outils de placement ----------
 const faceY = (S, tx) => { for (let ty = 0; ty < 6; ty++) if (S.isWall(tx, ty) && S.isFloor(tx, ty + 1)) return ty * 16; return null }
@@ -225,7 +240,7 @@ const DECOR = {
       for (let tx = 3; tx < 27; tx++) for (const ty of [3, 6]) if (S.isFloor(tx, ty) && hash(tx, ty, 11) < 0.45) { const y = ty === 3 ? 60 : 96; for (let i = 0; i < 6; i++) c.px(tx * 16 + Math.floor(hash(tx, i, 12) * 16), y + Math.floor(hash(i, tx, 13) * 3), i % 3 ? "m" : "M") }
       for (const x of [76, 140, 380]) c.px(x, 62, "g")
     },
-    (c, S) => { for (const x of [64, 176, 304, 416]) { for (let y = 6; y < 24; y += 3) { c.px(x, y, "i"); c.px(x, y + 1, "I") } c.ring(x, 26, 2, "I") } bannerPair(c, S, 10, "oeil") }],
+    (c, S) => { for (const x of [64, 176, 304, 416]) chain(c, x, 6, 18); bannerPair(c, S, 10, "oeil") }],
 
   // Deux yeux : bassins à margelle sculptée, yeux peints au-dessus
   twin: [(c) => {
@@ -266,7 +281,7 @@ const DECOR = {
       for (let i = 0; i < 160; i++) { const a = hash(i, 0, 20) * 6.28, r = Math.sqrt(hash(i, 1, 21)), x = Math.round(80 + Math.cos(a) * r * 34), y = Math.round(200 + Math.sin(a) * r * 18), dx = hash(i, 3, 23) < 0.5 ? 1 : -1; c.line(x, y, x + 3 * dx, y + 1, r > 0.8 ? "s" : (i % 3 ? "S" : "s")) }
     },
     (c, S) => {
-      for (const x of [72, 120, 360, 408]) { const fy = faceY(S, Math.floor(x / 16)); if (fy === null) continue; for (let y = fy + 3; y < fy + 22; y += 3) { c.px(x, y, "i"); c.px(x, y + 1, "I") } c.ring(x, fy + 24, 2, "I") }
+      for (const x of [72, 120, 360, 408]) { const fy = faceY(S, Math.floor(x / 16)); if (fy === null) continue; chain(c, x, fy + 3, 19) }
       const fy = faceY(S, 20); if (fy !== null) for (let g = 0; g < 3; g++) { for (let j = 0; j < 4; j++) c.vline(322 + g * 9 + j * 2, fy + 5, 6, "H"); c.line(321 + g * 9, fy + 10, 329 + g * 9, fy + 5, "H") }
     }],
 }

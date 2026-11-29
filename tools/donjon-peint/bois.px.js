@@ -14,6 +14,7 @@ pal({
   S: "#6e7270", A: "#9aa09a",                                                                     // pierres levées
 })
 ramps("kxwtTv", "kFfhH", "kabcdl", "jpP", "kmMg", "kZz", "kOo", "qQuU", "kGn", "kRr", "kBsN", "kiI", "kEe", "kYy", "kSA")
+include('pieces.px.js')
 const TS = 16, CW = 30, CH = 17
 const hash = (x, y, s = 0) => { let n = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296 }
 // bruit doux (taches de lune à travers la canopée)
@@ -33,7 +34,9 @@ function room(name, MAP, decorFloor, decorTop) {
   if (!isWall(14, 0)) exits.push([240, 0]); if (!isWall(14, 16)) exits.push([240, 272])
   if (!isWall(0, 7)) exits.push([0, 128]); if (!isWall(29, 7)) exits.push([480, 128])
   const C = [240, 140], onPath = (X, Y) => exits.reduce((m, [ex, ey]) => Math.min(m, segDist(X, Y, ex, ey, C[0], C[1])), 1e9) + (vnoise(X, Y, 30, 41) - 0.5) * 8 + (vnoise(X, Y, 6, 42) - 0.5) * 3
+  if (piecesSkip()) return
   scene(name, { w: CW * TS, h: CH * TS, bg: "k" },
+    pieceRoom(name),
     layer("sol", c => each((tx, ty) => {
       if (!isFloor(tx, ty)) return
       for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
@@ -77,15 +80,7 @@ function room(name, MAP, decorFloor, decorTop) {
       for (let i = 0; i < (hash(tx, ty, 9) < 0.35 ? 1 : 0); i++) { const X = X0 + 4 + Math.floor(hash(tx, ty, i) * 8), Y = Y0 + 6 + Math.floor(hash(ty, tx, i) * 6); c.vline(X, Y, 2, "e"); c.hline(X - 1, Y - 1, 3, "g"); c.px(X, Y - 2, "g") }
     })),
     // souches (cases 's' du jeu)
-    layer("souches", c => each((tx, ty) => {
-      if (at(tx, ty) !== "s") return
-      const X = tx * TS, Y = ty * TS
-      c.ellipse(X + 8, Y + 14, 9, 3, "x")
-      c.rect(X + 2, Y + 3, 12, 11, "f"); c.vline(X + 3, Y + 3, 11, "h"); c.vline(X + 12, Y + 3, 11, "F"); c.vline(X + 7, Y + 5, 8, "F")
-      c.line(X + 2, Y + 13, X - 1, Y + 15, "f"); c.line(X + 13, Y + 13, X + 16, Y + 15, "f"); c.line(X + 8, Y + 14, X + 8, Y + 16, "f")  // racines
-      c.ellipse(X + 8, Y + 3, 6, 3, "s"); c.ring(X + 8, Y + 3, 0, "N"); c.ellipse(X + 8, Y + 3, 4, 2, "N", true); c.ellipse(X + 8, Y + 3, 6, 3, "B", true)
-      c.px(X + 3, Y + 9, "M"); c.px(X + 4, Y + 10, "m"); c.px(X + 3, Y + 7, "g")                                     // mousse sur l'écorce
-    })),
+    layer("souches", c => each((tx, ty) => { if (at(tx, ty) === "s") stump(c, tx * TS, ty * TS) })),
     // forêt : canopée vue de dessus, troncs et racines là où le bois borde la clairière
     layer("arbres", c => {
       each((tx, ty) => { if (isWall(tx, ty)) c.rect(tx * TS, ty * TS, TS, TS, "x") })
@@ -144,15 +139,26 @@ function room(name, MAP, decorFloor, decorTop) {
   )
 }
 // lanternes suspendues aux branches, toujours par paires symétriques autour de l'axe (x = 240)
-function lanterns(c, x, y = 16, len = 10) {
-  for (const X of [x, 480 - x]) { c.vline(X, y, len, "F"); c.rect(X - 2, y + len, 5, 6, "O"); c.rect(X - 1, y + len + 1, 3, 4, "o"); c.hline(X - 2, y + len, 5, "F"); c.px(X, y + len + 6, "F") }
-}
+let lantern = function (c, X, y = 16, len = 10) { c.vline(X, y, len, "F"); c.rect(X - 2, y + len, 5, 6, "O"); c.rect(X - 1, y + len + 1, 3, 4, "o"); c.hline(X - 2, y + len, 5, "F"); c.px(X, y + len + 6, "F") }
+function lanterns(c, x, y = 16, len = 10) { for (const X of [x, 480 - x]) lantern(c, X, y, len) }
 const wisp = (c, x, y) => { c.px(x, y, "z"); c.px(x + 1, y, "Z"); c.px(x, y + 1, "Z") }   // feux follets violets
 
 const twigs = (c, cx, cy, rx, ry, n, seed) => { for (let i = 0; i < n; i++) { const a = hash(i, seed, 1) * 6.283, r = 1 - hash(i, seed, 2) * 0.25, x = Math.round(cx + Math.cos(a) * rx * r), y = Math.round(cy + Math.sin(a) * ry * r), t = a + 1.57 + (hash(i, seed, 3) - 0.5); c.line(x, y, Math.round(x + Math.cos(t) * 7), Math.round(y + Math.sin(t) * 4), i % 3 ? "h" : "f") } }
 const feather = (c, x, y, k1, k2) => { c.line(x, y, x + 5, y - 2, k1); c.line(x + 1, y + 1, x + 5, y - 1, k2); c.px(x - 1, y + 1, k2) }
 const leaf = (c, x, y, k) => { c.px(x, y, k); c.px(x + 1, y, k); c.px(x + 2, y + 1, k) }
 const shroomRing = (c, cx, cy, r, ry) => { for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283 + hash(i, 9, 1) * 0.1, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * ry); c.vline(x, y, 2, "e"); c.hline(x - 1, y - 1, 3, i % 2 ? "Z" : "R"); c.px(x, y - 2, i % 2 ? "z" : "r") } }
+
+let stump = function (c, X, Y) {
+      c.ellipse(X + 8, Y + 14, 9, 3, "x")
+      c.rect(X + 2, Y + 3, 12, 11, "f"); c.vline(X + 3, Y + 3, 11, "h"); c.vline(X + 12, Y + 3, 11, "F"); c.vline(X + 7, Y + 5, 8, "F")
+      c.line(X + 2, Y + 13, X - 1, Y + 15, "f"); c.line(X + 13, Y + 13, X + 16, Y + 15, "f"); c.line(X + 8, Y + 14, X + 8, Y + 16, "f")  // racines
+      c.ellipse(X + 8, Y + 3, 6, 3, "s"); c.ring(X + 8, Y + 3, 0, "N"); c.ellipse(X + 8, Y + 3, 4, 2, "N", true); c.ellipse(X + 8, Y + 3, 6, 3, "B", true)
+      c.px(X + 3, Y + 9, "M"); c.px(X + 4, Y + 10, "m"); c.px(X + 3, Y + 7, "g")                                     // mousse sur l'écorce
+}
+// pièces déplaçables (Atelier Donjons)
+lantern = piece('bois_lanterne', 'Lanterne suspendue', lantern)
+stump = piece('bois_souche', 'Souche', stump, { base: a => a[1] + 14, tiles: a => [[Math.round(a[0] / 16), Math.round(a[1] / 16)]] })
+var PIECE_GLOWS = () => [glow("g", { r: 3, strength: 0.25, bands: 2 }), glow("o", { r: 12, strength: 0.4, bands: 3 }), glow("z", { r: 10, strength: 0.4, bands: 3 })]
 
 const DECOR = {
   // Entrée : le sentier s'enfonce dans le bois, deux feux follets montent la garde

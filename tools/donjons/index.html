@@ -115,7 +115,7 @@ const LIB = {
   'Objets': ['Pot', 'Bush', 'Barrel', 'Chest', 'KeyPickup', 'Block', 'Brazier', 'Torch', 'Sign', 'Plate', 'Crystal', 'HealSpring', 'Boulder'],
 };
 const NOMS = { Pot: 'Pot', Bush: 'Buisson', Barrel: 'Tonneau', Chest: 'Coffre', KeyPickup: 'Clé au sol', Block: 'Bloc à pousser', Brazier: 'Brasero', Torch: 'Torche', Sign: 'Panneau', Plate: 'Dalle', Crystal: 'Cristal', HealSpring: 'Source de soin', Boulder: 'Rocher', Bat: 'Chauve-souris', BigBat: 'Grande chauve-souris', Crow: 'Corbeau', Gargoyle: 'Gargouille', Crab: 'Crabe', CrystalSpider: 'Araignée de cristal', Eel: 'Anguille', Raccoon: 'Raton', Boar: 'Sanglier', Gnome: 'Gnome', Shadow: 'Ombre', SkeletonKnight: 'Chevalier squelette', Squirrel: 'Écureuil', Wisp: 'Feu follet', BigWisp: 'Grand feu follet', BigCrow: 'Grand corbeau', BigGargoyle: 'Grande gargouille', GiantCrab: 'Crabe géant', GiantRaccoon: 'Raton géant', MidnightKnight: 'Chevalier de Minuit', BlackGuard: 'Garde noir', GreatShadow: 'La Grande Ombre', GreatOwl: 'Le Grand Hibou', IronMole: 'La Taupe de fer', WhirlQueen: 'La Reine des remous', IronKnight: 'Le Chevalier de fer', MidnightKing: 'Le Roi Minuit' };
-const FIXED = new Set(['Chest', 'KeyPickup', 'Block', 'Brazier', 'Torch', 'Sign', 'Decor', 'Plate', 'Crystal', 'HealSpring', 'Barrel', 'Boulder']);
+const FIXED = new Set(['DonjonPiece', 'Chest', 'KeyPickup', 'Block', 'Brazier', 'Torch', 'Sign', 'Decor', 'Plate', 'Crystal', 'HealSpring', 'Barrel', 'Boulder']);
 const GIVES = ['key', 'money', 'bigkey', 'bombs', 'heartpiece', 'potion', 'arrows'];
 
 let BASE = null, D = null, did = 'cave', view = 'plan', room = null, sel = null, brush = '_', placing = null, libCat = 'Monstres';
@@ -141,6 +141,22 @@ function commit() { undo.push(JSON.stringify(D)); if (undo.length > 80) undo.shi
 function doUndo() { if (!undo.length) return; redo.push(JSON.stringify(D)); D = JSON.parse(undo.pop()); fixSel(); render(); autosave(); }
 function doRedo() { if (!redo.length) return; undo.push(JSON.stringify(D)); D = JSON.parse(redo.pop()); fixSel(); render(); autosave(); }
 function fixSel() { sel = null; if (room && !D.rooms[room]) room = null; }
+
+// ---------- pièces des fonds peints (bannières, piliers, lanternes…) : assets/donjons/pieces/<script>.json ----------
+const SCRIPT = { cave: 'grotte', bois: 'bois', mines: 'mines', temple: 'temple', tower: 'tour', castle: 'chateau' };
+const PIECES = {}, PIMG = {};
+async function loadPieces() {
+  await Promise.all(Object.values(SCRIPT).map(async S => { try { const P = await fetch(`${ROOT}assets/donjons/pieces/${S}.json`, { cache: 'no-store' }).then(r => r.json()); PIECES[S] = P; await Promise.all(Object.keys(P.sprites).map(async id => { try { PIMG[id] = await loadImg(`${ROOT}assets/donjons/pieces/${S}/${id}.png`); } catch (e) {} })); } catch (e) {} }));
+}
+const pieceDy = q => q.b != null ? q.b - q.y : 0;
+const pieceNom = q => ((PIECES[q.S] || {}).labels || {})[q.k] || 'Décor';
+// cases solides (piliers, rochers, statues) que la pièce occupe à sa position actuelle
+function pieceCells(e) { const q = e.piece; if (!q || !q.t || !q.t.length) return []; const ax = Math.round(q.x / 16), ay = Math.round(q.y / 16), nx = Math.round(e.x / 16), ny = Math.round((e.y - pieceDy(q)) / 16); return q.t.map(([x, y]) => [x - ax + nx, y - ay + ny]); }
+function setTile(n, x, y, c) { const T = D.tiles[n]; if (!T || x < 2 || y < 2 || x > 27 || y > 14) return; T[y] = T[y].slice(0, x) + c + T[y].slice(x + 1); }
+// la collision suit la pièce : ses anciennes cases redeviennent du sol, les nouvelles deviennent des piliers
+function pieceTiles(e, gone, n = room) { if (!e.piece) return; for (const [x, y] of e.cells || []) if (D.tiles[n] && D.tiles[n][y] && D.tiles[n][y][x] === 'k') setTile(n, x, y, '_'); const c = gone ? [] : pieceCells(e); for (const [x, y] of c) if (D.tiles[n] && D.tiles[n][y] && '_m'.includes(D.tiles[n][y][x])) setTile(n, x, y, 'k'); if (c.length) e.cells = c; else delete e.cells; }
+// une pièce à cases garde son alignement sur la grille de 16 px
+function snapPiece(q, x, y, ev) { if (!q || !q.t || !snapOn(ev)) return [sn(x, ev), sn(y, ev)]; const dy = pieceDy(q), ox = ((q.x % 16) + 16) % 16, oy = ((q.y % 16) + 16) % 16; return [Math.round((x - ox) / 16) * 16 + ox, Math.round((y - dy - oy) / 16) * 16 + oy + dy]; }
 
 // ---------- chargement ----------
 async function loadIcons() {
@@ -184,6 +200,7 @@ async function openDonjon(id, fresh) {
   let ov = null; try { ov = await fetch(`${ROOT}assets/donjons/${id}/donjon.json`, { cache: 'no-store' }).then(r => r.ok ? r.json() : null); } catch (e) {}
   const draft = fresh ? null : await get('docs', id);
   D = draft ? draft.D : applyOV(BASE, ov);
+  for (const [n, L] of Object.entries(D.ents)) for (const e of L) if (e.piece && !e.cells && pieceCells(e).length) e.cells = pieceCells(e);
   for (const [k, b] of Object.entries((await get('blobs', 'paint_' + id)) || {})) PAINT_BLOBS[k] = b;
   for (const k of Object.keys(IMGS)) delete IMGS[k];
   for (const n of Object.keys(D.rooms)) paintImg(paintKey(n));
@@ -245,13 +262,15 @@ function drawRoom(lw) {
   for (const [dx, dy, x, y, w, h] of [[0, -1, 224, 0, 32, 40], [0, 1, 224, 232, 32, 40], [1, 0, 440, 112, 40, 32], [-1, 0, 0, 112, 40, 32]]) { const m = roomAt(rx + dx, ry + dy), L = m && linkOf(n, m); if (!L) continue; cx.strokeStyle = { key: '#ffd45c', big: '#ff9c1a', arena: '#ff6b6b', code: '#36e0ff', crack: '#c08050', seal: '#c38bff' }[L.type] || '#5fe0a0'; cx.lineWidth = lw * 2; cx.setLineDash([4 * lw, 3 * lw]); cx.strokeRect(x, y, w, h); cx.setLineDash([]); label('→ ' + m + (L.type !== 'open' ? ' (' + LINK_TYPES.find(t => t[0] === L.type)[1] + ')' : ''), x + 2, y + (dy > 0 ? -14 / cam.z : h + 2), '#ebe7f5'); }
   if (n === D.entry) label('▼ entrée du donjon', 224, 260, '#5fe0a0');
   // entités triées par y
-  const L = [...(D.ents[n] || [])].sort((a, b) => a.y - b.y);
+  const L = [...(D.ents[n] || [])].sort((a, b) => entZ(a) - entZ(b));
   for (const e of L) drawEnt(e, sel && sel.k === 'ent' && sel.e === e, lw);
-  if (placing && hover) { cx.globalAlpha = 0.6; drawEnt({ cls: placing.cls, o: placing.o, x: sn(hover.x, lastEv), y: sn(hover.y, lastEv) }, false, lw); cx.globalAlpha = 1; }
+  if (placing && hover) { cx.globalAlpha = 0.6; drawEnt((([x, y]) => ({ cls: placing.cls, o: placing.o, piece: placing.piece, x, y }))(snapPiece(placing.piece, hover.x, hover.y, lastEv)), false, lw); cx.globalAlpha = 1; }
   if (view === 'sol' && hover) { cx.strokeStyle = '#fff'; cx.lineWidth = lw; const r = brushR, tx = Math.floor(hover.x / TS) - Math.floor((r - 1) / 2), ty = Math.floor(hover.y / TS) - Math.floor((r - 1) / 2); cx.strokeRect(tx * TS, ty * TS, r * TS, r * TS); }
   cx.strokeStyle = '#5a5370'; cx.lineWidth = lw; cx.strokeRect(0, 0, W, H);
 }
+const entZ = e => e.piece && e.piece.b == null ? e.y - 1e6 : e.y; // décor plaqué au sol ou au mur : dessous
 function entBox(e) {
+  if (e.piece) { const P = PIECES[e.piece.S], s = P && P.sprites[e.piece.s]; if (s) return { x: e.x - s.ox, y: e.y - pieceDy(e.piece) - s.oy, w: s.w, h: s.h, img: PIMG[e.piece.s] }; }
   if (e.cls === 'Decor' && e.o) { const m = MODELS.get(e.o.src), w = e.o.w * e.o.s, h = e.o.h * e.o.s; return { x: e.x - w / 2, y: e.y - (e.o.base - e.o.y), w, h, img: m && m.img }; }
   const ic = ICONS[e.cls]; if (!ic) return { x: e.x - 8, y: e.y - 14, w: 16, h: 16 };
   return { x: e.x - ic.ax / 2, y: e.y - ic.ay / 2, w: ic.w / 2, h: ic.h / 2, img: ic.img };
@@ -280,8 +299,8 @@ cv.addEventListener('pointerdown', e => {
   }
   if (view === 'sol') { commit(); drag = { kind: 'paint' }; paintAt(w, e.button === 2); return; }
   // salle : entités
-  if (placing) { commit(); const ne = Object.assign({ cls: placing.cls, x: sn(w.x, e), y: sn(w.y, e), src: FIXED.has(placing.cls) ? 'fixed' : 'make' }, placing.o ? { o: clone(placing.o) } : {}, placing.cls === 'Chest' ? { give: 'money', flag: `c_${did}_${room}_${Date.now() % 100000}` } : {}); (D.ents[room] = D.ents[room] || []).push(ne); sel = { k: 'ent', e: ne }; if (!e.altKey) placing = null; renderLeft(); renderInsp(); return; }
-  const hit = [...(D.ents[room] || [])].sort((a, b) => b.y - a.y).find(en => { const b = entBox(en); return w.x >= b.x && w.x <= b.x + b.w && w.y >= b.y && w.y <= b.y + b.h; });
+  if (placing) { commit(); const [px, py] = snapPiece(placing.piece, w.x, w.y, e), ne = Object.assign({ cls: placing.cls, x: px, y: py, src: FIXED.has(placing.cls) ? 'fixed' : 'make' }, placing.o ? { o: clone(placing.o) } : {}, placing.piece ? { piece: clone(placing.piece) } : {}, placing.cls === 'Chest' ? { give: 'money', flag: `c_${did}_${room}_${Date.now() % 100000}` } : {}); (D.ents[room] = D.ents[room] || []).push(ne); pieceTiles(ne); sel = { k: 'ent', e: ne }; if (!e.altKey) placing = null; renderLeft(); renderInsp(); return; }
+  const hit = [...(D.ents[room] || [])].sort((a, b) => entZ(b) - entZ(a)).find(en => { const b = entBox(en); return w.x >= b.x && w.x <= b.x + b.w && w.y >= b.y && w.y <= b.y + b.h; });
   if (hit) { if (e.button === 2) { commit(); delEnt(hit); return; } sel = { k: 'ent', e: hit }; commit(); drag = { kind: 'ent', e: hit, dx: w.x - hit.x, dy: w.y - hit.y, moved: false }; renderInsp(); return; }
   sel = null; renderInsp(); panning = { x: e.clientX, y: e.clientY, ox: cam.ox, oy: cam.oy };
 });
@@ -289,24 +308,24 @@ cv.addEventListener('pointermove', e => {
   if (!D) return; const w = evW(e); hover = w; lastEv = e;
   if (panning) { cam.ox = panning.ox - (e.clientX - panning.x) / cam.z; cam.oy = panning.oy - (e.clientY - panning.y) / cam.z; return; }
   if (!drag) return;
-  if (drag.kind === 'ent') { drag.e.x = Math.max(0, Math.min(W, sn(w.x - drag.dx, e))); drag.e.y = Math.max(0, Math.min(H, sn(w.y - drag.dy, e))); drag.moved = true; renderInspSoft(); }
+  if (drag.kind === 'ent') { const [px, py] = snapPiece(drag.e.piece, w.x - drag.dx, w.y - drag.dy, e); drag.e.x = Math.max(0, Math.min(W, px)); drag.e.y = Math.max(0, Math.min(H, py)); drag.moved = true; renderInspSoft(); }
   if (drag.kind === 'paint') paintAt(w, e.buttons === 2);
   if (drag.kind === 'room') drag.moved = true;
 });
 cv.addEventListener('pointerup', e => {
   if (panning) { panning = null; return; } if (!drag) return; const w = evW(e);
   if (drag.kind === 'room') { const tx = Math.floor(w.x / PW), ty = Math.floor(w.y / PH); if (drag.moved && tx >= 0 && ty >= 0 && tx < D.cols && ty < D.rows && !roomAt(tx, ty)) { D.rooms[drag.n] = [tx, ty]; D.links = D.links.filter(L => adjacent(L.a, L.b)); toast('Salle déplacée'); } else if (!drag.moved) undo.pop(); }
-  if (drag.kind === 'ent' && !drag.moved) undo.pop();
+  if (drag.kind === 'ent' && !drag.moved) undo.pop(); else if (drag.kind === 'ent') pieceTiles(drag.e);
   drag = null; autosave(); renderInsp();
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerleave', () => { hover = null; });
 cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top, w = toW(sx, sy); cam.z = Math.min(12, Math.max(0.15, cam.z * Math.exp(-e.deltaY * 0.0015))); cam.ox = w.x - sx / cam.z; cam.oy = w.y - sy / cam.z; }, { passive: false });
 cv.addEventListener('dragover', e => e.preventDefault());
-cv.addEventListener('drop', e => { e.preventDefault(); const k = e.dataTransfer.getData('text/x-lib'); if (!k || view !== 'salle') return; const it = libItem(k); if (!it) return; placing = it; const w = evW(e); commit(); placing = null; const ne = Object.assign({ cls: it.cls, x: sn(w.x, e), y: sn(w.y, e), src: FIXED.has(it.cls) ? 'fixed' : 'make' }, it.o ? { o: clone(it.o) } : {}); (D.ents[room] = D.ents[room] || []).push(ne); sel = { k: 'ent', e: ne }; renderInsp(); });
+cv.addEventListener('drop', e => { e.preventDefault(); const k = e.dataTransfer.getData('text/x-lib'); if (!k || view !== 'salle') return; const it = libItem(k); if (!it) return; placing = it; const w = evW(e); commit(); placing = null; const [px, py] = snapPiece(it.piece, w.x, w.y, e), ne = Object.assign({ cls: it.cls, x: px, y: py, src: FIXED.has(it.cls) ? 'fixed' : 'make' }, it.o ? { o: clone(it.o) } : {}, it.piece ? { piece: clone(it.piece) } : {}); (D.ents[room] = D.ents[room] || []).push(ne); pieceTiles(ne); sel = { k: 'ent', e: ne }; renderInsp(); });
 function adjacent(a, b) { const A = D.rooms[a], B = D.rooms[b]; return A && B && Math.abs(A[0] - B[0]) + Math.abs(A[1] - B[1]) === 1; }
 function paintAt(w, erase) { const T = D.tiles[room], o = Math.floor((brushR - 1) / 2); for (let y = 0; y < brushR; y++) for (let x = 0; x < brushR; x++) { const tx = Math.floor(w.x / TS) - o + x, ty = Math.floor(w.y / TS) - o + y; if (tx < 2 || ty < 2 || tx > 27 || ty > 14) continue; const c = erase ? '_' : brush; T[ty] = T[ty].slice(0, tx) + c + T[ty].slice(tx + 1); } }
-function delEnt(en) { const L = D.ents[room]; L.splice(L.indexOf(en), 1); if (sel && sel.e === en) sel = null; renderInsp(); }
+function delEnt(en) { pieceTiles(en, true); const L = D.ents[room]; L.splice(L.indexOf(en), 1); if (sel && sel.e === en) sel = null; renderInsp(); }
 
 // ---------- clavier ----------
 addEventListener('keydown', e => {
@@ -316,7 +335,7 @@ addEventListener('keydown', e => {
   if (ctrl && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); return; }
   if (e.key === 'Escape') { if (placing) { placing = null; renderLeft(); return; } if (view !== 'plan') { setView('plan'); return; } sel = null; renderInsp(); }
   if ((e.key === 'Delete' || e.key === 'Backspace') && sel && sel.k === 'ent') { commit(); delEnt(sel.e); }
-  if (ctrl && e.key.toLowerCase() === 'd' && sel && sel.k === 'ent') { e.preventDefault(); commit(); const c = clone(sel.e); delete c.key; c.x += 16; c.y += 16; if (c.flag) c.flag += '_2'; D.ents[room].push(c); sel = { k: 'ent', e: c }; renderInsp(); }
+  if (ctrl && e.key.toLowerCase() === 'd' && sel && sel.k === 'ent') { e.preventDefault(); commit(); const c = clone(sel.e); delete c.key; delete c.cells; c.x += 16; c.y += 16; if (c.flag) c.flag += '_2'; D.ents[room].push(c); pieceTiles(c); sel = { k: 'ent', e: c }; renderInsp(); }
   if (e.key === '1') setView('plan'); if (e.key === '2' && room) setView('salle'); if (e.key === '3' && room) setView('sol');
 });
 addEventListener('keyup', e => { if (e.key === ' ') spaceDown = false; });
@@ -337,7 +356,7 @@ function renderLeft() {
   const L = $('leftmode'); L.innerHTML = '';
   if (view === 'salle') {
     L.insertAdjacentHTML('beforeend', `<div class="sect">Bibliothèque</div><div class="row" id="cats"></div><div class="lib" id="lib"></div>`);
-    for (const c of ['Monstres', 'Boss', 'Objets', 'Décor']) { const b = document.createElement('button'); b.className = 'btn' + (libCat === c ? ' on' : ''); b.textContent = c; b.onclick = () => { libCat = c; renderLeft(); }; $('cats').appendChild(b); }
+    for (const c of ['Monstres', 'Boss', 'Objets', 'Décor du donjon', 'Décor']) { const b = document.createElement('button'); b.className = 'btn' + (libCat === c ? ' on' : ''); b.textContent = c; b.onclick = () => { libCat = c; renderLeft(); }; $('cats').appendChild(b); }
     if (libCat === 'Décor') L.insertAdjacentHTML('beforeend', `<div class="row"><button class="btn" id="bImp" style="flex:1">+ Importer des PNG</button></div>`), $('bImp').onclick = () => $('fileImp').click();
     for (const it of libItems()) {
       const d = document.createElement('div'); d.className = 'it' + (placing && placing.k === it.k ? ' sel' : ''); d.draggable = true; d.title = it.nom;
@@ -354,10 +373,11 @@ function renderLeft() {
   }
 }
 function libItems() {
+  if (libCat === 'Décor du donjon') { const S = SCRIPT[did], P = PIECES[S]; if (!P) return []; const first = {}; for (const L of Object.values(P.scenes)) for (const q of L) if (!first[q.s]) first[q.s] = q; const n = {}; return Object.values(first).sort((a, b) => a.k.localeCompare(b.k)).map(q => { n[q.k] = (n[q.k] || 0) + 1; return { k: 'P:' + q.s, cls: 'DonjonPiece', nom: P.labels[q.k] + (Object.values(first).filter(o => o.k === q.k).length > 1 ? ' ' + n[q.k] : ''), img: PIMG[q.s], piece: Object.assign({ S }, q) }; }); }
   if (libCat === 'Décor') return [...MODELS.values()].map(m => ({ k: 'D:' + m.src, cls: 'Decor', nom: m.nom, img: m.img, o: decorO(m) }));
   return (LIB[libCat] || []).filter(c => ICONS[c]).map(c => ({ k: c, cls: c, nom: NOMS[c] || c, img: ICONS[c].img }));
 }
-function libItem(k) { return libItems().find(i => i.k === k) || (k.startsWith('D:') ? (() => { const m = MODELS.get(k.slice(2)); return m && { k, cls: 'Decor', nom: m.nom, img: m.img, o: decorO(m) }; })() : ICONS[k] && { k, cls: k, nom: NOMS[k] || k, img: ICONS[k].img }); }
+function libItem(k) { return libItems().find(i => i.k === k) || (k.startsWith('P:') ? (() => { const c = libCat; libCat = 'Décor du donjon'; const it = libItems().find(i => i.k === k); libCat = c; return it; })() : null) || (k.startsWith('D:') ? (() => { const m = MODELS.get(k.slice(2)); return m && { k, cls: 'Decor', nom: m.nom, img: m.img, o: decorO(m) }; })() : ICONS[k] && { k, cls: k, nom: NOMS[k] || k, img: ICONS[k].img }); }
 function decorO(m) { const s = m.s || 0.5, base = m.base != null ? m.base : m.img.height - 2; return { src: m.src, w: m.img.width, h: m.img.height, s, x: 0, y: 0, base: Math.round(base * s), poly: (m.poly || [[m.img.width * 0.2, base - 8 / s], [m.img.width * 0.8, base - 8 / s], [m.img.width * 0.8, base], [m.img.width * 0.2, base]]).map(([x, y]) => [Math.round(x * s), Math.round(y * s)]), fade: !!m.fade, lumiere: m.lumiere ? Object.assign({}, m.lumiere, { x: Math.round(m.lumiere.x * s), y: Math.round(m.lumiere.y * s) }) : undefined }; }
 function fld(label, html) { return `<div class="field"><label>${label}</label>${html}</div>`; }
 function bind(id, fn, ev = 'input') { const el = $(id); if (el) el.addEventListener(ev, () => { fn(el.type === 'checkbox' ? el.checked : el.value); autosave(); }); }
@@ -377,9 +397,10 @@ function renderInsp() {
     return;
   }
   if (sel && sel.k === 'ent') {
-    const e = sel.e, nom = e.cls === 'Decor' ? (MODELS.get(e.o.src) || {}).nom || 'Décor' : NOMS[e.cls] || e.cls;
+    const e = sel.e, nom = e.piece ? pieceNom(e.piece) : e.cls === 'Decor' ? (MODELS.get(e.o.src) || {}).nom || 'Décor' : NOMS[e.cls] || e.cls;
     let h = `<div class="sect">${e.key ? 'Élément du jeu' : 'Ajouté dans l\'atelier'}</div><p>${esc(nom)}</p>` + `<div class="row">${fld('X', `<input id="fX" type="number" value="${e.x}">`)}${fld('Y (pied)', `<input id="fY" type="number" value="${e.y}">`)}</div>`;
-    if (e.key) h += `<p class="small">Tu peux le déplacer ou le retirer. Son comportement (réglages, conditions d'apparition) reste celui du jeu.</p>`;
+    if (e.piece) h += `<p class="small">Décor peint du donjon${e.piece.t ? ' : ses cases de collision le suivent quand tu le déplaces' : ''}.</p>`;
+    else if (e.key) h += `<p class="small">Tu peux le déplacer ou le retirer. Son comportement (réglages, conditions d'apparition) reste celui du jeu.</p>`;
     else {
       if (e.cls === 'Chest') h += fld('Contenu', `<input id="fGive" list="dlG" value="${esc(e.give || '')}"><datalist id="dlG">${GIVES.map(g => `<option value="${g}">`).join('')}</datalist>`) + fld('Drapeau (unique)', `<input id="fFlag" value="${esc(e.flag || '')}">`) + `<label class="chk"><input type="checkbox" id="fBig"${e.big ? ' checked' : ''}> Gros coffre</label>`;
       if (e.cls === 'KeyPickup' || e.cls === 'Plate') h += fld('Drapeau (unique)', `<input id="fFlag" value="${esc(e.flag || '')}">`);
@@ -390,11 +411,11 @@ function renderInsp() {
     }
     h += `<div class="row"><button class="btn" id="bDup">Dupliquer</button><button class="btn dan" id="bDel">Retirer</button></div>`;
     $('insp').innerHTML = h;
-    bindCommit('fX'); bind('fX', v => { e.x = +v; }); bindCommit('fY'); bind('fY', v => { e.y = +v; });
+    bindCommit('fX'); bind('fX', v => { e.x = +v; pieceTiles(e); }); bindCommit('fY'); bind('fY', v => { e.y = +v; pieceTiles(e); });
     bindCommit('fGive'); bind('fGive', v => { e.give = v.trim(); }); bindCommit('fFlag'); bind('fFlag', v => { e.flag = v.trim(); }); bind('fBig', v => { commit(); e.big = v; }, 'change');
     bind('fHold', v => { commit(); e.hold = v; }, 'change'); bindCommit('fTxt'); bind('fTxt', v => { e.texte = v; }); bindCommit('fGrp'); bind('fGrp', v => { e.group = v.trim(); });
     $('bDel').onclick = () => { commit(); delEnt(e); };
-    $('bDup').onclick = () => { commit(); const c = clone(e); delete c.key; c.x += 16; c.y += 16; if (c.flag) c.flag += '_2'; D.ents[room].push(c); sel = { k: 'ent', e: c }; renderInsp(); };
+    $('bDup').onclick = () => { commit(); const c = clone(e); delete c.key; delete c.cells; c.x += 16; c.y += 16; if (c.flag) c.flag += '_2'; D.ents[room].push(c); pieceTiles(c); sel = { k: 'ent', e: c }; renderInsp(); };
     return;
   }
   if (room && D.rooms[room]) {
@@ -452,7 +473,7 @@ function overrideOf() {
     const base = BASE.ents[n] || [], cur = D.ents[n] || [], byKey = new Map(cur.filter(e => e.key).map(e => [e.key, e])), E = {};
     const removed = base.filter(b => !byKey.has(b.key)).map(b => b.key), moved = {};
     for (const b of base) { const c = byKey.get(b.key); if (c && (c.x !== b.x || c.y !== b.y)) moved[b.key] = [c.x, c.y]; }
-    const added = cur.filter(e => !e.key).map(e => { const a = { type: e.cls, x: e.x, y: e.y, src: FIXED.has(e.cls) ? 'fixed' : 'make' }; for (const k of ['flag', 'give', 'big', 'texte', 'hold', 'group']) if (e[k] != null && e[k] !== '') a[k] = e[k]; if (e.o) a.o = Object.assign({}, e.o, { x: 0, y: 0 }); return a; });
+    const added = cur.filter(e => !e.key).map(e => { const a = { type: e.cls, x: e.x, y: e.y, src: FIXED.has(e.cls) ? 'fixed' : 'make' }; for (const k of ['flag', 'give', 'big', 'texte', 'hold', 'group']) if (e[k] != null && e[k] !== '') a[k] = e[k]; if (e.o) a.o = Object.assign({}, e.o, { x: 0, y: 0 }); if (e.piece) a.piece = e.piece; return a; });
     if (removed.length) E.removed = removed; if (Object.keys(moved).length) E.moved = moved; if (added.length) E.added = added;
     if (Object.keys(E).length) ov.ents[n] = E;
   }
@@ -474,7 +495,7 @@ $('bUndo').onclick = doUndo; $('bRedo').onclick = doRedo;
 $('selD').innerHTML = DONJONS.map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); $('selD').onchange = e => openDonjon(e.target.value);
 addEventListener('resize', () => { resize(); });
 (function loop() { draw(); requestAnimationFrame(loop); })();
-(async () => { resize(); await loadIcons(); await loadModels(); const last = (() => { try { return localStorage.getItem('atelier-donjons-last'); } catch (e) { return null; } })() || 'cave'; $('selD').value = last; await openDonjon(last); })();
+(async () => { resize(); await loadIcons(); await loadModels(); await loadPieces(); const last = (() => { try { return localStorage.getItem('atelier-donjons-last'); } catch (e) { return null; } })() || 'cave'; $('selD').value = last; await openDonjon(last); })();
 $('selD').addEventListener('change', e => { try { localStorage.setItem('atelier-donjons-last', e.target.value); } catch (er) {} });
 
 </script>

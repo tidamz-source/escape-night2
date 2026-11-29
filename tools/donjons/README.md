@@ -13,3 +13,15 @@ python3 -m http.server 8765        # à la racine du dépôt
 node tools/donjons/extract.js
 python3 tools/donjons/crop_icons.py
 ```
+
+## Décor du donjon (bannières, piliers, lanternes, statues…)
+
+Les éléments peints dans les fonds pxl (`tools/donjon-peint/*.px.js`, enveloppés par `piece()` de `pieces.px.js`) sont sortis des fonds et deviennent des entités `DonjonPiece` : on peut les déplacer, les retirer ou en ajouter (catégorie « Décor du donjon »). Les pièces à cases (piliers, rochers, statues) emportent leurs cases de collision `k`.
+
+Après un changement d'un fond pxl :
+
+```
+node tools/donjon-peint/pieces_build.js          # fonds nus + sprites des pièces (out_pieces/)
+python3 tools/donjon-peint/pieces_assets.py      # assets/maps/<fond>.png nus, assets/donjons/pieces/<script>.json + PNG (×2, halo lumineux à part)
+node tools/donjons/extract.js                    # puis relevé (serveur lancé)
+```

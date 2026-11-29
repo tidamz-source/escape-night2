@@ -10,7 +10,7 @@ const OUT = path.join(__dirname);
   const data = await p.evaluate(() => {
     const SAVE0 = JSON.stringify(SAVE);
     const IDS = ['cave', 'bois', 'mines', 'temple', 'tower', 'castle'], out = { donjons: {}, icons: {} }, inst = {};
-    const info = e => { const o = {}; for (const k of ['flag', 'give', 'big', 'group', 'hold']) if (e[k] != null && typeof e[k] !== 'function' && typeof e[k] !== 'object') o[k] = e[k]; if (e.lines && e.lines[0]) o.texte = e.lines.map(l => l.text).join('\n\n'); return o; };
+    const info = e => { const o = {}; for (const k of ['flag', 'give', 'big', 'group', 'hold']) if (e[k] != null && typeof e[k] !== 'function' && typeof e[k] !== 'object') o[k] = e[k]; if (e.lines && e.lines[0]) o.texte = e.lines.map(l => l.text).join('\n\n'); if (e instanceof DonjonPiece) o.piece = Object.assign({ S: e.S }, e.q); return o; };
     for (const id of IDS) {
       const A = G.areas[id], sp = A.spec, h = A.h, names = Object.keys(sp.rooms), prevA = G.area; G.area = A;
       const D = { id, name: sp.name, theme: sp.theme, cols: sp.cols || 4, rows: sp.rows || 4, entry: sp.entry, boss: sp.boss, rooms: JSON.parse(JSON.stringify(sp.rooms)), links: [], tiles: {}, paint: {}, ents: {} };
@@ -24,6 +24,7 @@ const OUT = path.join(__dirname);
       const add = (n, e, src) => { if (e.x < -9000) return; const o = h.pos(n, 0, 0), cls = e.constructor.name; (D.ents[n] = D.ents[n] || []).push(Object.assign({ key: donjonKey(n, e, h), cls, x: Math.round(e.x - o.x), y: Math.round(e.y - o.y), src }, info(e))); if (!inst[cls]) inst[cls] = e; };
       for (const n of names) { let L = []; try { if (sp.make) sp.make(n, L, h); } catch (e) {} for (const e of L) add(n, e, 'make'); }
       if (sp.fixed) { try { for (const [n, e] of sp.fixed(h)) add(n, e, 'fixed'); } catch (e) { D.fixedErr = e.message; } }
+      for (const n of names) for (const e of donjonPiecesOf(sp, n, h)) add(n, e, 'fixed'); // pièces des fonds peints (bannières, piliers…)
       G.area = prevA; out.donjons[id] = D;
     }
     // icônes : chaque classe dessinée seule (une partie lancée, pour que les monstres trouvent le héros)
@@ -31,6 +32,7 @@ const OUT = path.join(__dirname);
     for (const k of DONJON_TYPES.concat(['Chest', 'Sign', 'Plate', 'Torch', 'KeyPickup'])) if (!inst[k]) { try { const p = { x: 0, y: 0 }; inst[k] = donjonMake({ type: k }, p); } catch (e) {} }
     const tmp = document.createElement('canvas'); tmp.width = 256; tmp.height = 256; const tg = tmp.getContext('2d');
     for (const [k, e0] of Object.entries(inst)) {
+      if (k === 'DonjonPiece') continue; // l'atelier dessine chaque pièce avec son propre sprite
       if (!e0) continue;
       try {
         const e = e0, ox = e.x, oy = e.y; e.x = 64; e.y = 108; if (e.sx != null) { e.sx = 64; e.sy = 108; }

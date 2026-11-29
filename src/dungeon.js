@@ -61,7 +61,7 @@ function donjonEnts(spec, OV, n, L, src, h) {
   for (const a of E.added || []) { if ((a.src || donjonSrc(a.type)) !== src) continue; const e = donjonMake(a, h.pos(n, a.x, a.y)); if (e) out.push(e); }
   return out;
 }
-const DONJON_FIXED = new Set(['Chest', 'KeyPickup', 'Block', 'Brazier', 'Torch', 'Sign', 'Decor', 'Plate', 'Crystal', 'HealSpring', 'Barrel', 'Boulder']);
+const DONJON_FIXED = new Set(['DonjonPiece', 'Chest', 'KeyPickup', 'Block', 'Brazier', 'Torch', 'Sign', 'Decor', 'Plate', 'Crystal', 'HealSpring', 'Barrel', 'Boulder']);
 const donjonSrc = t => DONJON_FIXED.has(t) ? 'fixed' : 'make';
 function donjonMake(a, p) {
   try {
@@ -71,11 +71,36 @@ function donjonMake(a, p) {
     if (a.type === 'Sign') return new Sign(p.x, p.y, [{ text: a.texte || '…' }]);
     if (a.type === 'Plate') return new Plate(p.x, p.y, a.flag || 'dplate', { hold: !!a.hold });
     if (a.type === 'Torch') return new Torch(p.x, p.y, a.group || 'dtorch');
+    if (a.type === 'DonjonPiece') return a.piece && DONJON_PIECES[a.piece.S] ? new DonjonPiece(p.x, p.y, a.piece, a.piece.S) : null;
     const Cl = DONJON_CLASSES[a.type]; return Cl ? new Cl(p.x, p.y) : null;
   } catch (e) { console.warn('atelier donjons', a, e); return null; }
 }
 const DONJON_TYPES = ['Pot', 'Bush', 'Barrel', 'Block', 'Brazier', 'Crystal', 'HealSpring', 'Boulder', 'Bat', 'BigBat', 'Crow', 'BigCrow', 'Gargoyle', 'BigGargoyle', 'Crab', 'GiantCrab', 'CrystalSpider', 'Eel', 'GreatOwl', 'GreatShadow', 'IronKnight', 'IronMole', 'MidnightKing', 'MidnightKnight', 'BlackGuard', 'Raccoon', 'GiantRaccoon', 'Boar', 'Gnome', 'Shadow', 'SkeletonKnight', 'Squirrel', 'WhirlQueen', 'Wisp', 'BigWisp'];
 const DONJON_CLASSES = new Proxy({}, { get: (_, k) => { if (!DONJON_TYPES.includes(k)) return null; try { return (0, eval)(k); } catch (e) { return null; } } });
+// ---------- pièces de décor des fonds peints (bannières, piliers, lanternes…) ----------
+// tools/donjon-peint/pieces_build.js les sort des fonds pxl : chacune devient une entité qu'on peut déplacer dans l'Atelier Donjons
+const DONJON_PIECES = {};
+class DonjonPiece {
+  // (x, y) = point de référence : le pied de la pièce (q.b) si elle a un pied, sinon son ancre ; q = { k, s, x, y, b?, t? }
+  constructor(x, y, q, S) { this.q = q; this.S = S; this.dy = q.b != null ? q.b - q.y : 0; this.x = x; this.y = y; this.ground = q.b == null; this.w = 16; this.h = 8; }
+  draw() {
+    const P = DONJON_PIECES[this.S], s = P && P.sprites[this.q.s]; if (!s) return;
+    const ax = Math.round(this.x - s.ox), ay = Math.round(this.y - this.dy - s.oy), hl = IMG['dpc_' + this.q.s + '_halo'], im = IMG['dpc_' + this.q.s];
+    if (hl) { ctx.globalCompositeOperation = 'screen'; ctx.drawImage(hl, ax, ay, s.w, s.h); ctx.globalCompositeOperation = 'source-over'; }
+    if (im) ctx.drawImage(im, ax, ay, s.w, s.h);
+  }
+}
+function donjonPiecesOf(spec, n, h) { // les pièces du fond peint de la salle n, à leur place d'origine
+  const v = spec.paintRooms && spec.paintRooms[n], k = typeof v === 'function' ? v() : v; if (typeof k !== 'string') return [];
+  const S = k.split('_')[0], P = DONJON_PIECES[S], L = P && P.scenes[k]; if (!L) return [];
+  return L.map(q => { const p = h.pos(n, q.x, q.b != null ? q.b : q.y); return new DonjonPiece(p.x, p.y, q, S); });
+}
+function loadDonjonPieces() {
+  return Promise.all(['grotte', 'bois', 'mines', 'temple', 'tour', 'chateau'].map(S => fetch(`assets/donjons/pieces/${S}.json?v=${VERSION}`).then(r => r.ok ? r.json() : null).catch(() => null).then(P => {
+    if (!P) return; DONJON_PIECES[S] = P;
+    return Promise.all(Object.entries(P.sprites).flatMap(([id, s]) => [loadImage('dpc_' + id, `assets/donjons/pieces/${S}/${id}.png?v=${VERSION}`)].concat(s.halo ? [loadImage('dpc_' + id + '_halo', `assets/donjons/pieces/${S}/${id}_halo.png?v=${VERSION}`)] : [])));
+  })));
+}
 // chargement : assets/donjons/index.json → assets/donjons/<id>/donjon.json (+ fonds de salles et PNG de décor)
 const DONJONS = {};
 function loadDonjons() {
@@ -169,8 +194,7 @@ function makeDungeon(spec) {
         }
       }
     }
-    if (spec.fixed) { const F = spec.fixed(h), by = {}; for (const [n, e] of F) (by[n] = by[n] || []).push(e); for (const n of names) for (const e of donjonEnts(spec, OV, n, by[n] || [], 'fixed', h)) list.push([idx(n), e]); }
-    else if (OV) for (const n of names) for (const e of donjonEnts(spec, OV, n, [], 'fixed', h)) list.push([idx(n), e]);
+    { const F = spec.fixed ? spec.fixed(h) : [], by = {}; for (const [n, e] of F) (by[n] = by[n] || []).push(e); for (const n of names) for (const e of donjonEnts(spec, OV, n, (by[n] || []).concat(donjonPiecesOf(spec, n, h)), 'fixed', h)) list.push([idx(n), e]); }
     placeFixed(this, list);
     const heartRoom = spec.rooms.prison ? 'prison' : spec.boss, heartY = spec.rooms.prison ? 190 : spec.heartY || 170;
     if (SAVE[spec.bossFlag] && !SAVE[spec.heartFlag]) { const p = h.pos(heartRoom, 240, heartY); placeFixed(this, [[idx(heartRoom), Object.assign(new HeartContainer(p.x, p.y), { flag: spec.heartFlag })]]); }

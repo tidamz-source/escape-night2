@@ -13,6 +13,7 @@ pal({
   z: "#a8f4ff",                                                                                   // reflets lumineux
 })
 ramps("kxwt", "kFfhHl", "kabcd", "kjJ", "kOo", "ksS", "kqQuU", "keE", "kgG", "kNn")
+include('pieces.px.js')
 const TS = 16, CW = 30, CH = 17
 const hash = (x, y, s = 0) => { let n = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296 }
 const vnoise = (x, y, sc, s) => { const X = x / sc, Y = y / sc, x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0, sm = t => t * t * (3 - 2 * t)
@@ -28,7 +29,9 @@ function room(name, MAP, ORIG, decorFloor, decorTop) {
   const isFloor = (x, y) => !isWall(x, y) && !isWater(x, y) && !isBasin(x, y)
   const S = { at, isWall, isWater, isFloor, isBasin }
   const each = fn => { for (let ty = 0; ty < CH; ty++) for (let tx = 0; tx < CW; tx++) fn(tx, ty) }
+  if (piecesSkip()) return
   scene(name, { w: CW * TS, h: CH * TS, bg: "k" },
+    pieceRoom(name),
     // dallage carré du temple, une dalle sur deux légèrement plus claire
     layer("sol", c => each((tx, ty) => {
       if (!isFloor(tx, ty)) return
@@ -161,20 +164,29 @@ function room(name, MAP, ORIG, decorFloor, decorTop) {
     // colonnes du temple (cases 'k' du jeu), couvertes d'anatifes
     layer("colonnes", c => each((tx, ty) => {
       if (at(tx, ty) !== "k") return
-      const X = tx * TS, Y = ty * TS
-      c.ellipse(X + 8, Y + 14, 9, 3, "x"); c.rect(X, Y + 9, 16, 5, "f"); c.hline(X, Y + 9, 16, "H"); c.hline(X, Y + 13, 16, "F")
-      c.rect(X + 3, Y - 14, 10, 23, "h"); c.vline(X + 3, Y - 14, 23, "l"); c.vline(X + 12, Y - 14, 23, "F"); c.vline(X + 6, Y - 12, 20, "f"); c.vline(X + 9, Y - 12, 20, "f")
-      c.rect(X + 1, Y - 18, 14, 4, "H"); c.hline(X + 1, Y - 18, 14, "l"); c.px(X + 4, Y + 4, "n"); c.px(X + 11, Y + 1, "N"); c.px(X + 5, Y - 2, "n"); c.vline(X + 3, Y + 4, 5, "g")
+      colTile(c, tx * TS, ty * TS)
     })),
     layer("decor_haut", c => decorTop && decorTop(c, S)),
     glow("z", { r: 6, strength: 0.4, bands: 2 }),
   )
 }
 // reliefs de poissons sculptés sur le grand mur, par paires symétriques
-function fishPair(c, x, y = 18) { for (const [X, f] of [[x, 1], [480 - x, -1]]) { c.ellipse(X, y, 6, 3, "H"); c.ellipse(X, y, 5, 2, "h"); c.poly([X - 6 * f, y, X - 10 * f, y - 3, X - 10 * f, y + 3], "H"); c.px(X + 3 * f, y - 1, "F"); c.line(X - 1, y - 2, X + 1, y + 2, "f") } }
-const medallion = (c, cx, cy, r) => { c.circ(cx, cy, r, "s"); c.ring(cx, cy, r, "o"); c.ring(cx, cy, r - 3, "O"); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.line(cx, cy, Math.round(cx + Math.cos(a) * (r - 4)), Math.round(cy + Math.sin(a) * (r - 4)), "S") } c.circ(cx, cy, 3, "o") }
+function fishPair(c, x, y = 18) { for (const [X, f] of [[x, 1], [480 - x, -1]]) fish(c, X, y, f) }
+let fish = function (c, X, y, f = 1) { { c.ellipse(X, y, 6, 3, "H"); c.ellipse(X, y, 5, 2, "h"); c.poly([X - 6 * f, y, X - 10 * f, y - 3, X - 10 * f, y + 3], "H"); c.px(X + 3 * f, y - 1, "F"); c.line(X - 1, y - 2, X + 1, y + 2, "f") } }
+let medallion = (c, cx, cy, r) => { c.circ(cx, cy, r, "s"); c.ring(cx, cy, r, "o"); c.ring(cx, cy, r - 3, "O"); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.line(cx, cy, Math.round(cx + Math.cos(a) * (r - 4)), Math.round(cy + Math.sin(a) * (r - 4)), "S") } c.circ(cx, cy, 3, "o") }
 const waveBand = (c, x0, x1, y) => { for (let x = x0; x <= x1; x++) { const ph = x % 10; c.px(x, y + (ph < 5 ? (ph === 2 ? -2 : ph === 1 || ph === 3 ? -1 : 0) : 0), "s") } }
 const shellAt = (c, x, y) => { c.rect(x, y, 3, 2, "n"); c.px(x + 1, y + 2, "N"); c.px(x, y, "N") }
+
+let colTile = function (c, X, Y) {
+      c.ellipse(X + 8, Y + 14, 9, 3, "x"); c.rect(X, Y + 9, 16, 5, "f"); c.hline(X, Y + 9, 16, "H"); c.hline(X, Y + 13, 16, "F")
+      c.rect(X + 3, Y - 14, 10, 23, "h"); c.vline(X + 3, Y - 14, 23, "l"); c.vline(X + 12, Y - 14, 23, "F"); c.vline(X + 6, Y - 12, 20, "f"); c.vline(X + 9, Y - 12, 20, "f")
+      c.rect(X + 1, Y - 18, 14, 4, "H"); c.hline(X + 1, Y - 18, 14, "l"); c.px(X + 4, Y + 4, "n"); c.px(X + 11, Y + 1, "N"); c.px(X + 5, Y - 2, "n"); c.vline(X + 3, Y + 4, 5, "g")
+}
+// pièces déplaçables (Atelier Donjons)
+colTile = piece('temple_colonne', 'Colonne', colTile, { base: a => a[1] + 14, tiles: a => [[Math.round(a[0] / 16), Math.round(a[1] / 16)]] })
+fish = piece('temple_poisson', 'Relief poisson', fish)
+medallion = piece('temple_medaillon', 'Médaillon', medallion)
+var PIECE_GLOWS = () => [glow("z", { r: 6, strength: 0.4, bands: 2 })]
 
 const DECOR = {
   entry: [c => { for (const [x, y] of [[90, 220], [380, 216]]) shellAt(c, x, y) }, c => fishPair(c, 96)],

@@ -13,6 +13,7 @@ pal({
   q: "#060404",                                                                                   // vide
 })
 ramps("kxwt", "kFfhH", "kabcd", "kpP", "kBnNL", "kiIJ", "kOo", "kZz", "kEe")
+include('pieces.px.js')
 const TS = 16, CW = 30, CH = 17
 const vnoise = (x, y, sc, s) => { const X = x / sc, Y = y / sc, x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0, sm = t => t * t * (3 - 2 * t)
   const a = hash(x0, y0, s), b = hash(x0 + 1, y0, s), c = hash(x0, y0 + 1, s), d = hash(x0 + 1, y0 + 1, s), u = sm(fx), v = sm(fy)
@@ -34,7 +35,9 @@ function room(name, MAP, decorFloor, decorTop, opts = {}) {
   const isFloor = (x, y) => !isWall(x, y) && !isVoid(x, y)
   const S = { at, isWall, isVoid, isFloor }
   const each = fn => { for (let ty = 0; ty < CH; ty++) for (let tx = 0; tx < CW; tx++) fn(tx, ty) }
+  if (piecesSkip()) return
   scene(name, { w: CW * TS, h: CH * TS, bg: "k" },
+    pieceRoom(name),
     // terre battue, gravier tassé là où l'on passe peu
     layer("sol", c => each((tx, ty) => {
       if (!isFloor(tx, ty) || at(tx, ty) === "T") return
@@ -123,8 +126,8 @@ function room(name, MAP, decorFloor, decorTop, opts = {}) {
     layer("rochers", c => each((tx, ty) => {
       if (at(tx, ty) !== "k") return
       const X = tx * TS, Y = ty * TS
-      if (opts.timber) { c.ellipse(X + 8, Y + 14, 8, 3, "x"); c.rect(X + 4, Y - 14, 8, 28, "n"); c.vline(X + 4, Y - 14, 28, "N"); c.vline(X + 11, Y - 14, 28, "B"); c.rect(X + 1, Y - 18, 14, 5, "n"); c.hline(X + 1, Y - 18, 14, "L"); c.line(X + 4, Y - 6, X - 1, Y - 13, "n"); c.line(X + 11, Y - 6, X + 16, Y - 13, "n"); c.px(X + 7, Y - 16, "J"); return }
-      boulder(c, X, Y); return
+      if (opts.timber) { timber(c, X, Y); return }
+      rockTile(c, X, Y); return
       c.poly([X - 1, Y + 14, X + 1, Y + 4, X + 5, Y - 1, X + 11, Y - 1, X + 16, Y + 5, X + 17, Y + 14], "f")
       c.poly([X + 1, Y + 4, X + 5, Y - 1, X + 11, Y - 1, X + 13, Y + 3, X + 6, Y + 6], "h"); c.line(X + 5, Y - 1, X + 10, Y - 1, "H"); c.line(X + 2, Y + 4, X + 5, Y + 1, "H")
       c.line(X + 8, Y + 6, X + 11, Y + 13, "F"); c.line(X + 13, Y + 6, X + 16, Y + 12, "F"); c.hline(X, Y + 14, 17, "F")
@@ -150,13 +153,25 @@ function boulder(c, X, Y, s = 1) {
   c.poly([...P(14, 15), ...P(15, 8), ...P(20, 7), ...P(23, 11), ...P(23, 15)], "f"); c.line(...P(15, 8), ...P(20, 7), "H")
 }
 // lanternes de mineur accrochées aux étais, par paires symétriques
-function lanterns(c, x, y = 12) { for (const X of [x, 480 - x]) { c.vline(X, y, 4, "i"); c.rect(X - 2, y + 4, 5, 7, "i"); c.rect(X - 1, y + 5, 3, 5, "o"); c.hline(X - 3, y + 11, 7, "i") } }
+let lantern = function (c, X, y = 12) { c.vline(X, y, 4, "i"); c.rect(X - 2, y + 4, 5, 7, "i"); c.rect(X - 1, y + 5, 3, 5, "o"); c.hline(X - 3, y + 11, 7, "i") }
+function lanterns(c, x, y = 12) { for (const X of [x, 480 - x]) lantern(c, X, y) }
 const rubble = (c, cx, cy, n, s) => { for (let i = 0; i < n; i++) { const x = cx + Math.floor((hash(i, s, 1) - 0.5) * 26), y = cy + Math.floor((hash(s, i, 2) - 0.5) * 12), w = 2 + Math.floor(hash(i, s, 3) * 3); c.rect(x, y, w, 2, "f"); c.hline(x, y, w, "H"); c.px(x + w, y + 1, "F") } }
 
-const web = (c, x, y, sx, sy) => { for (let i = 0; i < 5; i++) c.line(x, y, x + sx * (4 + i * 4), y + sy * (16 - i * 3), "E"); for (const r of [5, 9, 13]) for (let i = 0; i < 4; i++) { const a = i / 4, b = (i + 1) / 4; c.line(x + Math.round(sx * r * a), y + Math.round(sy * r * (1 - a)), x + Math.round(sx * r * b), y + Math.round(sy * r * (1 - b)), "e") } }
-const pick = (c, x, y) => { c.line(x, y, x + 10, y - 6, "n"); c.line(x + 7, y - 8, x + 13, y - 3, "I"); c.px(x + 10, y - 6, "i") }
+let web = (c, x, y, sx, sy) => { for (let i = 0; i < 5; i++) c.line(x, y, x + sx * (4 + i * 4), y + sy * (16 - i * 3), "E"); for (const r of [5, 9, 13]) for (let i = 0; i < 4; i++) { const a = i / 4, b = (i + 1) / 4; c.line(x + Math.round(sx * r * a), y + Math.round(sy * r * (1 - a)), x + Math.round(sx * r * b), y + Math.round(sy * r * (1 - b)), "e") } }
+let pick = (c, x, y) => { c.line(x, y, x + 10, y - 6, "n"); c.line(x + 7, y - 8, x + 13, y - 3, "I"); c.px(x + 10, y - 6, "i") }
 const nugget = (c, x, y) => { c.rect(x, y, 2, 2, "y"); c.px(x, y, "P") }
 const plank = (c, x, y, w) => { c.rect(x, y, w, 3, "n"); c.hline(x, y, w, "N"); c.px(x + 2, y + 1, "B"); c.px(x + w - 3, y + 1, "B") }
+let timber = function (c, X, Y) { c.ellipse(X + 8, Y + 14, 8, 3, "x"); c.rect(X + 4, Y - 14, 8, 28, "n"); c.vline(X + 4, Y - 14, 28, "N"); c.vline(X + 11, Y - 14, 28, "B"); c.rect(X + 1, Y - 18, 14, 5, "n"); c.hline(X + 1, Y - 18, 14, "L"); c.line(X + 4, Y - 6, X - 1, Y - 13, "n"); c.line(X + 11, Y - 6, X + 16, Y - 13, "n"); c.px(X + 7, Y - 16, "J"); }
+let rockTile = (c, X, Y) => boulder(c, X, Y)
+// pièces déplaçables (Atelier Donjons)
+const tile1 = { base: a => a[1] + 14, tiles: a => [[Math.round(a[0] / 16), Math.round(a[1] / 16)]] }
+timber = piece('mines_etai', 'Étai de mine', timber, tile1)
+rockTile = piece('mines_rocher', 'Rocher', rockTile, tile1)
+lantern = piece('mines_lanterne', 'Lanterne de mineur', lantern)
+web = piece('mines_toile', "Toile d'araignée", web)
+pick = piece('mines_pioche', 'Pioche', pick)
+var PIECE_GLOWS = () => [glow("o", { r: 14, strength: 0.45, bands: 3 }), glow("z", { r: 6, strength: 0.4, bands: 2 })]
+
 const DECOR = {
   // Entrée : éboulis près des rochers, pioche oubliée, traces de wagonnet vers le nord
   entry: [c => { rubble(c, 120, 100, 10, 1); rubble(c, 360, 190, 10, 2); pick(c, 330, 120); plank(c, 150, 200, 20); for (const y of [230, 220, 210]) { c.px(236, y, "a"); c.px(244, y, "a") } }, c => lanterns(c, 104)],

@@ -14,6 +14,7 @@ pal({
   m: "#7a1a2a", z: "#ffd0a0", Z: "#c84a4a",                                                       // pétales, lueurs des yeux
 })
 ramps("kxwt", "kFfhH", "kBnN", "kavbcd", "ksS", "kRre", "kYyo", "kUul", "qQj", "kPp")
+include('pieces.px.js')
 const TS = 16, CW = 30, CH = 17
 const hash = (x, y, s = 0) => { let n = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296 }
 const vnoise = (x, y, sc, s) => { const X = x / sc, Y = y / sc, x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0, sm = t => t * t * (3 - 2 * t)
@@ -27,7 +28,9 @@ function room(name, MAP, decorFloor, decorTop, opts = {}) {
   const S = { at, isWall, isFloor, isVoid }
   const each = fn => { for (let ty = 0; ty < CH; ty++) for (let tx = 0; tx < CW; tx++) fn(tx, ty) }
   const nearWall = (tx, ty) => isWall(tx - 1, ty) || isWall(tx + 1, ty) || isWall(tx, ty - 1) || isWall(tx, ty + 1)
+  if (piecesSkip()) return
   scene(name, { w: CW * TS, h: CH * TS, bg: "k" },
+    pieceRoom(name),
     // marbre en damier, veiné ; bordure de marbre sombre et liseré d'or le long des murs
     layer("sol", c => each((tx, ty) => {
       if (!isFloor(tx, ty) || at(tx, ty) === "b") return
@@ -136,11 +139,7 @@ function room(name, MAP, decorFloor, decorTop, opts = {}) {
       if (at(tx, ty) !== "k") return
       const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => at(tx + dx, ty + dy) === "k").length
       if (nb) return
-      const X = tx * TS, Y = ty * TS
-      c.ellipse(X + 8, Y + 14, 9, 3, "k"); c.rect(X + 1, Y + 9, 14, 5, "s"); c.hline(X + 1, Y + 9, 14, "y"); c.hline(X + 1, Y + 13, 14, "x")
-      c.rect(X + 3, Y - 16, 10, 25, "s"); c.vline(X + 4, Y - 16, 25, "S"); c.vline(X + 7, Y - 16, 25, "x"); c.vline(X + 10, Y - 16, 25, "S"); c.vline(X + 12, Y - 16, 25, "x")
-      c.rect(X + 1, Y - 20, 14, 4, "Y"); c.hline(X + 1, Y - 20, 14, "y")
-      for (const dx of [3, 8, 13]) { c.vline(X + dx, Y - 25, 5, "d"); c.px(X + dx, Y - 27, "o"); c.px(X + dx, Y - 26, "y") }
+      colTile(c, tx * TS, ty * TS)
     })),
     layer("horloges", c => {
       const seen = new Set()
@@ -150,7 +149,7 @@ function room(name, MAP, decorFloor, decorTop, opts = {}) {
         const cells = []; const st = [[tx, ty]]; seen.add(tx + ',' + ty)
         while (st.length) { const [x, y] = st.pop(); cells.push([x, y]); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (at(x + dx, y + dy) === "k" && !seen.has(k)) { seen.add(k); st.push([x + dx, y + dy]) } } }
         const x0 = Math.min(...cells.map(p => p[0])) * 16, x1 = (Math.max(...cells.map(p => p[0])) + 1) * 16, y0 = Math.min(...cells.map(p => p[1])) * 16, y1 = (Math.max(...cells.map(p => p[1])) + 1) * 16
-        statue(c, (x0 + x1) / 2, y1, x1 - x0)
+        statue(c, (x0 + x1) / 2, y1, x1 - x0, y1 - y0)
       })
     }),
     layer("decor_haut", c => decorTop && decorTop(c, S)),
@@ -163,7 +162,7 @@ function clockFace(c, cx, cy, r, hour = 12) {
   const ah = (hour % 12) / 12 * 6.283 - 1.5708; c.line(cx, cy, Math.round(cx + Math.cos(ah) * (r - 3)), Math.round(cy + Math.sin(ah) * (r - 3)), "k"); c.line(cx, cy, Math.round(cx + Math.cos(-1.5708) * (r - 1)), Math.round(cy + Math.sin(-1.5708) * (r - 1)), "k"); c.px(cx, cy, "y")
 }
 // statue d'ange voilé sur un socle de marbre, posée sur les cases solides
-function statue(c, cx, base, w) {
+let statue = function (c, cx, base, w, h = 32) {
   const x0 = cx - w / 2 + 2, x1 = cx + w / 2 - 2
   c.ellipse(cx, base - 2, w / 2, 5, "k")
   c.rect(x0, base - 20, x1 - x0, 18, "s"); c.hline(x0, base - 20, x1 - x0, "y"); c.hline(x0, base - 19, x1 - x0, "S"); c.hline(x0, base - 3, x1 - x0, "x"); c.vline(x0, base - 20, 18, "S")
@@ -186,19 +185,19 @@ function grandClock(c, cx, base, w) {
   c.rect(x0 - 2, base - 8, x1 - x0 + 4, 6, "B"); c.hline(x0 - 2, base - 8, x1 - x0 + 4, "N")
 }
 // portrait au cadre doré ; les yeux luisent faiblement dans le noir
-function portrait(c, x, y, w = 14, h = 20, hue = 0) {
+let portrait = function (c, x, y, w = 14, h = 20, hue = 0) {
   c.rect(x - 1, y - 1, w + 2, h + 2, "Y"); c.box(x - 1, y - 1, w + 2, h + 2, "y"); c.rect(x + 1, y + 1, w - 2, h - 2, hue ? "R" : "x")
   const cx = x + w / 2 | 0; c.ellipse(cx, y + h - 3, 5, 4, hue ? "k" : "w"); c.circ(cx, y + 7, 3, hue ? "k" : "t"); c.px(cx - 1, y + 7, "z"); c.px(cx + 1, y + 7, "z")
 }
 // fenêtre gothique à vitraux et clair de lune
-function windowG(c, cx, y = 4) {
+let windowG = function (c, cx, y = 4) {
   c.rect(cx - 6, y + 6, 12, 22, "x"); c.poly([cx - 6, y + 7, cx, y, cx + 6, y + 7], "x")
   c.rect(cx - 5, y + 7, 10, 20, "U"); c.poly([cx - 5, y + 7, cx, y + 1, cx + 5, y + 7], "u")
   c.vline(cx, y + 2, 25, "x"); c.hline(cx - 5, y + 16, 10, "x"); c.px(cx - 3, y + 10, "l"); c.px(cx + 2, y + 12, "l"); c.px(cx - 2, y + 20, "u")
   c.hline(cx - 7, y + 27, 14, "y")
 }
 // enluminure : page de parchemin, lettrine dorée et marges peintes
-function illumination(c, x, y) {
+let illumination = function (c, x, y) {
   c.rect(x, y, 12, 18, "p"); c.box(x, y, 12, 18, "P"); c.rect(x + 2, y + 2, 5, 5, "R"); c.vline(x + 3, y + 3, 3, "y"); c.vline(x + 5, y + 3, 3, "y"); c.px(x + 4, y + 4, "y")
   for (const yy of [y + 9, y + 11, y + 13, y + 15]) c.hline(x + 2, yy, 8, "P"); c.vline(x + 10, y + 2, 14, "U"); c.px(x + 10, y + 5, "y")
 }
@@ -209,12 +208,29 @@ const romanRing = (c, cx, cy, r) => { c.ellipse(cx, cy, r, r * 0.62, "s"); c.ell
 
 // mur nord standard : fenêtres, portraits et enluminures en paires symétriques
 const northWall = (c, S, { win = [56, 168], por = [112], ill = [], hue = 0 } = {}) => {
-  for (const x of win) pair(X => windowG(c, X), x)
+  for (const x of win) pair(X => windowG(c, X, 4), x)
   for (const x of por) pair(X => portrait(c, X - 7, 3, 14, 18, hue), x)
   for (const x of ill) pair(X => illumination(c, X - 6, 3), x)
 }
-const swordsShield = (c, cx) => { c.line(cx - 9, 4, cx + 9, 22, "b"); c.line(cx + 9, 4, cx - 9, 22, "b"); c.hline(cx - 11, 18, 5, "y"); c.hline(cx + 7, 18, 5, "y"); c.poly([cx - 6, 6, cx + 6, 6, cx + 6, 14, cx, 21, cx - 6, 14], "R"); c.poly([cx - 4, 8, cx + 4, 8, cx + 4, 13, cx, 18, cx - 4, 13], "r"); c.vline(cx, 8, 10, "y"); c.hline(cx - 3, 11, 7, "y") }
-const keyInlay = (c, cx, cy) => { c.ellipse(cx - 24, cy, 10, 7, "y"); c.ellipse(cx - 24, cy, 6, 4, "s"); c.rect(cx - 14, cy - 2, 40, 4, "y"); c.rect(cx + 14, cy + 2, 4, 6, "y"); c.rect(cx + 22, cy + 2, 4, 8, "y"); c.hline(cx - 14, cy - 2, 40, "o") }
+let swordsShield = (c, cx, y0 = 0) => { c.line(cx - 9, y0 + 4, cx + 9, y0 + 22, "b"); c.line(cx + 9, y0 + 4, cx - 9, y0 + 22, "b"); c.hline(cx - 11, y0 + 18, 5, "y"); c.hline(cx + 7, y0 + 18, 5, "y"); c.poly([cx - 6, y0 + 6, cx + 6, y0 + 6, cx + 6, y0 + 14, cx, y0 + 21, cx - 6, y0 + 14], "R"); c.poly([cx - 4, y0 + 8, cx + 4, y0 + 8, cx + 4, y0 + 13, cx, y0 + 18, cx - 4, y0 + 13], "r"); c.vline(cx, y0 + 8, 10, "y"); c.hline(cx - 3, y0 + 11, 7, "y") }
+let keyInlay = (c, cx, cy) => { c.ellipse(cx - 24, cy, 10, 7, "y"); c.ellipse(cx - 24, cy, 6, 4, "s"); c.rect(cx - 14, cy - 2, 40, 4, "y"); c.rect(cx + 14, cy + 2, 4, 6, "y"); c.rect(cx + 22, cy + 2, 4, 8, "y"); c.hline(cx - 14, cy - 2, 40, "o") }
+let colTile = function (c, X, Y) {
+      c.ellipse(X + 8, Y + 14, 9, 3, "k"); c.rect(X + 1, Y + 9, 14, 5, "s"); c.hline(X + 1, Y + 9, 14, "y"); c.hline(X + 1, Y + 13, 14, "x")
+      c.rect(X + 3, Y - 16, 10, 25, "s"); c.vline(X + 4, Y - 16, 25, "S"); c.vline(X + 7, Y - 16, 25, "x"); c.vline(X + 10, Y - 16, 25, "S"); c.vline(X + 12, Y - 16, 25, "x")
+      c.rect(X + 1, Y - 20, 14, 4, "Y"); c.hline(X + 1, Y - 20, 14, "y")
+      for (const dx of [3, 8, 13]) { c.vline(X + dx, Y - 25, 5, "d"); c.px(X + dx, Y - 27, "o"); c.px(X + dx, Y - 26, "y") }
+}
+// pièces déplaçables (Atelier Donjons)
+const cellsOf = (x0, y0, w, h) => { const t = []; for (let y = Math.round(y0 / 16); y < Math.round((y0 + h) / 16); y++) for (let x = Math.round(x0 / 16); x < Math.round((x0 + w) / 16); x++) t.push([x, y]); return t }
+colTile = piece('chateau_colonne', 'Colonne', colTile, { base: a => a[1] + 14, tiles: a => [[Math.round(a[0] / 16), Math.round(a[1] / 16)]] })
+statue = piece('chateau_statue', 'Statue d\'ange', statue, { base: a => a[1] - 2, tiles: a => cellsOf(a[0] - a[2] / 2, a[1] - (a[3] ?? 32), a[2], a[3] ?? 32) })
+portrait = piece('chateau_portrait', 'Portrait', portrait)
+windowG = piece('chateau_fenetre', 'Fenêtre gothique', windowG)
+illumination = piece('chateau_enluminure', 'Enluminure', illumination)
+swordsShield = piece('chateau_epees', 'Épées et écu', swordsShield)
+keyInlay = piece('chateau_cle', 'Clé incrustée', keyInlay)
+var PIECE_GLOWS = () => []
+
 const DECOR = {
   entry: [c => {}, (c, S) => northWall(c, S, { win: [56, 168], por: [112] })],
   blast: [c => {}, (c, S) => northWall(c, S, { win: [72], por: [168], ill: [120] })],
@@ -226,9 +242,9 @@ const DECOR = {
   hall: [c => {}, (c, S) => northWall(c, S, { win: [56, 152], por: [104], ill: [184] })],
   swim: [c => {}, (c, S) => northWall(c, S, { win: [40, 120, 184], por: [80] })],
   // frisbee : deux anges voilés sur leurs socles, vitrail au fond de l'alcôve
-  frisbee: [c => {}, (c, S) => { northWall(c, S, { win: [136], ill: [72] }); windowG(c, 240) }],
+  frisbee: [c => {}, (c, S) => { northWall(c, S, { win: [136], ill: [72] }); windowG(c, 240, 4) }],
   // armurerie : épées croisées sur écus, en paires
-  armory: [c => {}, (c, S) => { northWall(c, S, { win: [184], por: [] }); pair(x => swordsShield(c, x), 64); pair(x => swordsShield(c, x), 128) }],
+  armory: [c => {}, (c, S) => { northWall(c, S, { win: [184], por: [] }); pair(x => swordsShield(c, x, 0), 64); pair(x => swordsShield(c, x, 0), 128) }],
   // Chevalier Minuit : portraits rouges
   papa: [c => {}, (c, S) => northWall(c, S, { win: [56, 168], por: [112], hue: 1 })],
   bigkey: [c => {}, (c, S) => northWall(c, S, { win: [72, 168], ill: [120] })],

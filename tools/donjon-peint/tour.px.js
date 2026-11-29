@@ -11,6 +11,7 @@ pal({
   z: "#fff0b0",                                                                                   // étincelles
 })
 ramps("kxwt", "kFfhHl", "kabcd", "kRr", "kYy", "kSs", "kGg", "kOo", "keE", "kNn")
+include('pieces.px.js')
 const TS = 16, CW = 30, CH = 17
 const hash = (x, y, s = 0) => { let n = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967296 }
 const FEST = ["r", "y", "s", "g", "p"]
@@ -19,7 +20,9 @@ function room(name, MAP, decorFloor, decorTop) {
   const isWall = (x, y) => at(x, y) === "W", isFloor = (x, y) => !isWall(x, y)
   const S = { at, isWall, isFloor }
   const each = fn => { for (let ty = 0; ty < CH; ty++) for (let tx = 0; tx < CW; tx++) fn(tx, ty) }
+  if (piecesSkip()) return
   scene(name, { w: CW * TS, h: CH * TS, bg: "k" },
+    pieceRoom(name),
     // carreaux en losanges
     layer("sol", c => each((tx, ty) => {
       if (!isFloor(tx, ty)) return
@@ -90,11 +93,7 @@ function room(name, MAP, decorFloor, decorTop) {
     // colonnes rayées rouge et or, coiffées d'une coupelle à étincelles (cases 'k' du jeu)
     layer("colonnes", c => each((tx, ty) => {
       if (at(tx, ty) !== "k") return
-      const X = tx * TS, Y = ty * TS
-      c.ellipse(X + 8, Y + 14, 9, 3, "k"); c.rect(X + 1, Y + 9, 14, 5, "f"); c.hline(X + 1, Y + 9, 14, "H"); c.hline(X + 1, Y + 13, 14, "F")
-      for (let y = -14; y < 9; y++) for (let x = 3; x < 13; x++) c.px(X + x, Y + y, ((x + y + 40) >> 2) % 2 ? "r" : "y")
-      c.vline(X + 3, Y - 14, 23, "R"); c.vline(X + 12, Y - 14, 23, "R")
-      c.rect(X + 1, Y - 18, 14, 4, "Y"); c.hline(X + 1, Y - 18, 14, "y"); c.px(X + 6, Y - 20, "z"); c.px(X + 9, Y - 21, "z"); c.px(X + 8, Y - 19, "o")
+      colTile(c, tx * TS, ty * TS)
     })),
     layer("decor_haut", c => decorTop && decorTop(c, S)),
     glow("o", { r: 12, strength: 0.4, bands: 3 }),
@@ -107,7 +106,8 @@ function bunting(c, S) {
   const sag = (x0, x1) => { for (let x = x0; x < x1; x += 8) { const t = (x - x0) / (x1 - x0), y = 6 + Math.round(Math.sin(t * Math.PI) * 6); const k = FEST[((x - x0) / 8 | 0) % 5]; c.poly([x, y, x + 6, y, x + 3, y + 6], k); c.line(x, y, x + 8, 6 + Math.round(Math.sin(((x + 8 - x0) / (x1 - x0)) * Math.PI) * 6), "N") } }
   sag(40, 200); sag(280, 440)
 }
-function lanterns(c, x) { for (const X of [x, 480 - x]) { c.vline(X, 14, 4, "N"); c.ellipse(X, 22, 4, 5, "O"); c.ellipse(X, 22, 3, 4, "o"); c.hline(X - 2, 17, 5, "R"); c.hline(X - 2, 27, 5, "R"); c.vline(X, 2, 10, "e"); c.vline(X + 1, 4, 7, "e") } }
+function lanterns(c, x) { for (const X of [x, 480 - x]) lantern(c, X, 0) }
+let lantern = function (c, X, y = 0) { { c.vline(X, y + 14, 4, "N"); c.ellipse(X, y + 22, 4, 5, "O"); c.ellipse(X, y + 22, 3, 4, "o"); c.hline(X - 2, y + 17, 5, "R"); c.hline(X - 2, y + 27, 5, "R"); c.vline(X, y + 2, 10, "e"); c.vline(X + 1, y + 4, 7, "e") } }
 // brûlure en étoile d'une fusée éclatée, entourée de confettis
 function scorch(c, cx, cy, r, s) {
   r = r * 1.8
@@ -116,9 +116,22 @@ function scorch(c, cx, cy, r, s) {
   for (let i = 0; i < 30; i++) { const a = hash(i, s, 3) * 6.283, L = r * (1.1 + hash(s, i, 4) * 0.9); const x = Math.round(cx + Math.cos(a) * L * 1.3), y = Math.round(cy + Math.sin(a) * L * 0.6); c.px(x, y, FEST[i % 5]); if (i % 3 === 0) c.px(x + 1, y, FEST[(i + 2) % 5]) }
 }
 
-const starInlay = (c, cx, cy, r) => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; p.push(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr * 0.7)) } c.poly(p, "Y"); const q = p.map((v, i) => i % 2 ? Math.round(cy + (v - cy) * 0.7) : Math.round(cx + (v - cx) * 0.7)); c.poly(q, "y") }
-const target = (c, cx, cy) => { for (const [r, k] of [[40, "R"], [32, "N"], [24, "R"], [16, "N"], [8, "r"]]) c.ellipse(cx, cy, r, Math.round(r * 0.6), k) }
+let starInlay = (c, cx, cy, r) => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; p.push(Math.round(cx + Math.cos(a) * rr), Math.round(cy + Math.sin(a) * rr * 0.7)) } c.poly(p, "Y"); const q = p.map((v, i) => i % 2 ? Math.round(cy + (v - cy) * 0.7) : Math.round(cx + (v - cx) * 0.7)); c.poly(q, "y") }
+let target = (c, cx, cy) => { for (const [r, k] of [[40, "R"], [32, "N"], [24, "R"], [16, "N"], [8, "r"]]) c.ellipse(cx, cy, r, Math.round(r * 0.6), k) }
 const fuseTrail = (c, pts) => { for (let i = 1; i < pts.length; i++) { c.line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], "e"); c.line(pts[i - 1][0], pts[i - 1][1] + 1, pts[i][0], pts[i][1] + 1, "E") } }
+let colTile = function (c, X, Y) {
+      c.ellipse(X + 8, Y + 14, 9, 3, "k"); c.rect(X + 1, Y + 9, 14, 5, "f"); c.hline(X + 1, Y + 9, 14, "H"); c.hline(X + 1, Y + 13, 14, "F")
+      for (let y = -14; y < 9; y++) for (let x = 3; x < 13; x++) c.px(X + x, Y + y, ((x + y + 40) >> 2) % 2 ? "r" : "y")
+      c.vline(X + 3, Y - 14, 23, "R"); c.vline(X + 12, Y - 14, 23, "R")
+      c.rect(X + 1, Y - 18, 14, 4, "Y"); c.hline(X + 1, Y - 18, 14, "y"); c.px(X + 6, Y - 20, "z"); c.px(X + 9, Y - 21, "z"); c.px(X + 8, Y - 19, "o")
+}
+// pièces déplaçables (Atelier Donjons)
+colTile = piece('tour_colonne', 'Colonne rayée', colTile, { base: a => a[1] + 14, tiles: a => [[Math.round(a[0] / 16), Math.round(a[1] / 16)]] })
+lantern = piece('tour_lanterne', 'Lanterne de papier', lantern)
+starInlay = piece('tour_etoile', 'Étoile au sol', starInlay)
+target = piece('tour_cible', 'Cible', target)
+var PIECE_GLOWS = () => [glow("o", { r: 12, strength: 0.4, bands: 3 }), glow("z", { r: 5, strength: 0.4, bands: 2 })]
+
 const DECOR = {
   entry: [c => { starInlay(c, 240, 136, 30); scorch(c, 120, 200, 16, 1); scorch(c, 360, 80, 14, 2) }, (c, S) => { bunting(c, S); lanterns(c, 112) }],
   // arène : une cible peinte au sol, champ de tir des artificiers
