@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Atelier Donjons</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="../lib/jszip.min.js"></script>
+<script>window.JSZip || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"><\/script>')</script>
+<script src="../lib/telecharger.js"></script>
 <style>
 /* Atelier de nuit : outils à gauche, la carte au centre, l'inspecteur à droite */
 :root {
@@ -526,6 +528,8 @@ function overrideOf() {
   return ov;
 }
 $('bExport').onclick = async () => {
+  try {
+  if (typeof JSZip === 'undefined') return toast('Export impossible : la bibliothèque zip ne s\'est pas chargée (recharge la page)');
   const z = new JSZip(), ov = overrideOf();
   z.file(`assets/donjons/${did}/donjon.json`, JSON.stringify(ov, null, 1));
   for (const v of Object.values(ov.paint)) if (typeof v === 'string' && v.startsWith('don_') && PAINT_BLOBS[v]) z.file(`assets/donjons/${did}/${v}.png`, PAINT_BLOBS[v]);
@@ -533,8 +537,9 @@ $('bExport').onclick = async () => {
   for (const m of MODELS.values()) if (m.isNew && used.has(m.src)) z.file(m.src, m.blob);
   let ids = []; try { ids = await fetch(ROOT + 'assets/donjons/index.json', { cache: 'no-store' }).then(r => r.json()); } catch (e) {}
   if (!ids.includes(did)) ids.push(did); z.file('assets/donjons/index.json', JSON.stringify(ids));
-  const out = await z.generateAsync({ type: 'blob' }), a = document.createElement('a'); a.href = URL.createObjectURL(out); a.download = `donjon_${did}.zip`; document.body.appendChild(a); a.click(); a.remove();
+  const out = await z.generateAsync({ type: 'blob' }); offrirZip(out, `donjon_${did}.zip`);
   toast(`donjon_${did}.zip prêt : envoie-le à Claude`);
+  } catch (err) { console.error(err); toast('Export impossible : ' + (err && err.message || err)); }
 };
 $('bReset').onclick = async () => { if (!confirm('Abandonner le brouillon et repartir du donjon tel qu\'il est dans le jeu ?')) return; await del('docs', did); openDonjon(did, true); };
 $('bUndo').onclick = doUndo; $('bRedo').onclick = doRedo;

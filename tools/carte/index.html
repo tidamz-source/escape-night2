@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Atelier Carte</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="../lib/jszip.min.js"></script>
+<script>window.JSZip || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"><\/script>')</script>
+<script src="../lib/telecharger.js"></script>
 <style>
 /* Atelier de nuit : outils à gauche, la carte au centre, l'inspecteur à droite */
 :root {
@@ -859,10 +861,12 @@ $('fileZip').onchange = async e => {
 
 // ---------- export ----------
 $('bExport').onclick = async () => {
+  try {
+  if (typeof JSZip === 'undefined') return toast('Export impossible : la bibliothèque zip ne s\'est pas chargée (recharge la page)');
   if (!S) return toast('Aucune carte');
   if (!fondBlob) return toast('Charge d\'abord un fond');
   const z = new JSZip(), base = `assets/cartes/${S.id}/`, C = JSON.parse(JSON.stringify(S));
-  C.fond = 'fond.png'; for (const o of C.objets) delete o._a; for (const s of C.sorties) delete s.ancien;
+  C.fond = 'fond.png'; for (const o of C.objets || []) delete o._a; for (const s of C.sorties || []) delete s.ancien;
   z.file(base + 'carte.json', JSON.stringify(C, null, 1));
   z.file(base + 'fond.png', fondBlob);
   // bibliothèque partagée : modèles nouveaux ou retouchés
@@ -877,9 +881,9 @@ $('bExport').onclick = async () => {
   z.file('assets/cartes/objets/index.json', JSON.stringify(lib, null, 1));
   let ids = []; try { ids = await fetch(ROOT + 'assets/cartes/index.json', { cache: 'no-store' }).then(r => r.json()); } catch (_) {}
   if (!ids.includes(S.id)) ids.push(S.id); z.file('assets/cartes/index.json', JSON.stringify(ids));
-  const out = await z.generateAsync({ type: 'blob' }), a = document.createElement('a');
-  a.href = URL.createObjectURL(out); a.download = `carte_${S.id}.zip`; document.body.appendChild(a); a.click(); a.remove();
+  const out = await z.generateAsync({ type: 'blob' }); offrirZip(out, `carte_${S.id}.zip`);
   toast(`carte_${S.id}.zip prêt : envoie-le à Claude`);
+  } catch (err) { console.error(err); toast('Export impossible : ' + (err && err.message || err)); }
 };
 
 $('bFondTop').onclick = () => $('fileFond').click();
