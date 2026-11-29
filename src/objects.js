@@ -323,6 +323,8 @@ class Brazier {
   update(dt, G) { this.t += dt; if (Math.random() < dt * 4) G.parts.add({ x: this.x + rand(-3, 3), y: this.y - 20, vy: -18, vx: rand(-4, 4), life: 0.7, c: pick(['#ffb02e', '#ff7a1a', '#ffe9a0']), r: 1 }); }
   draw() {
     ell(this.x, this.y, 8, 2.5, 'rgba(0,0,0,.45)');
+    const im = this.style && IMG['braz_' + this.style]; // braséros pxl (Atelier Donjons) : bande de 6 images de 26×36, pied en (13, 34)
+    if (im) { const fr = Math.floor(this.t * 10) % 6; ctx.drawImage(im, fr * 52, 0, 52, 72, this.x - 13, this.y - 34, 26, 36); return; }
     const f = Math.floor(this.t * this.sp) % 3; // chaque brasero a son propre rythme : les flammes ne battent pas ensemble
     hi(this.x, this.y, false, () => {
       D(-6, -16, 12, 16, '#3a3354'); D(-6, -16, 3, 16, '#4a4266'); D(-10, -4, 20, 4, '#2b2540');

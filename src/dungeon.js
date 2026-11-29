@@ -56,6 +56,7 @@ function donjonEnts(spec, OV, n, L, src, h) {
   for (const e of L) {
     if (e.x < -9000) continue; const k = donjonKey(n, e, h); if (rm.has(k)) continue;
     if (E.props && E.props[k] && E.props[k].give && e instanceof Chest) { e.give = donjonGive(E.props[k].give, spec); e.msg = donjonChestMsg(e.give); } // contenu changé dans l'atelier
+    if (E.props && E.props[k] && E.props[k].style != null && e instanceof Brazier) e.style = E.props[k].style || undefined; // apparence du braséro
     if (E.props && E.props[k] && e instanceof Chest && (E.props[k].big != null || E.props[k].socle)) { const n2 = new Chest(e.x, e.y, { flag: e.flag, give: e.give, big: E.props[k].big != null ? E.props[k].big : e.big, socle: E.props[k].socle, reveal: e.reveal, msg: e.msg }); Object.assign(e, n2); } // apparence changée dans l'atelier
     if (E.props && E.props[k] && E.props[k].texte != null && e instanceof Sign) e.lines = donjonLines(E.props[k].texte); // texte de tablette changé dans l'atelier
     if (mv[k]) { const p = h.pos(n, mv[k][0], mv[k][1]), dx = p.x - e.x, dy = p.y - e.y; e.x = p.x; e.y = p.y; if (e.sx != null) { e.sx += dx; e.sy += dy; } if (e.gy != null) e.gy += dy; }
@@ -86,7 +87,7 @@ function donjonMake(a, p, spec) {
     if (a.type === 'Plate') return new Plate(p.x, p.y, a.flag || 'dplate', { hold: !!a.hold });
     if (a.type === 'Torch') return new Torch(p.x, p.y, a.group || 'dtorch');
     if (a.type === 'DonjonPiece') return a.piece && DONJON_PIECES[a.piece.S] ? new DonjonPiece(p.x, p.y, a.piece, a.piece.S) : null;
-    const Cl = DONJON_CLASSES[a.type]; return Cl ? new Cl(p.x, p.y) : null;
+    const Cl = DONJON_CLASSES[a.type], e = Cl ? new Cl(p.x, p.y) : null; if (e && a.style) e.style = a.style; return e;
   } catch (e) { console.warn('atelier donjons', a, e); return null; }
 }
 const DONJON_TYPES = ['Pot', 'Bush', 'Barrel', 'Block', 'Brazier', 'Crystal', 'HealSpring', 'Boulder', 'Bat', 'BigBat', 'Crow', 'BigCrow', 'Gargoyle', 'BigGargoyle', 'Crab', 'GiantCrab', 'CrystalSpider', 'Eel', 'GreatOwl', 'GreatShadow', 'IronKnight', 'IronMole', 'MidnightKing', 'MidnightKnight', 'BlackGuard', 'Raccoon', 'GiantRaccoon', 'Boar', 'Gnome', 'Shadow', 'SkeletonKnight', 'Squirrel', 'WhirlQueen', 'Wisp', 'BigWisp'];
@@ -112,6 +113,7 @@ function donjonPiecesOf(spec, n, h) { // les pièces du fond peint de la salle n
 function loadDonjonPieces() {
   return Promise.all(['grotte', 'bois', 'mines', 'temple', 'tour', 'chateau', 'socles'].map(S => fetch(`assets/donjons/pieces/${S}.json?v=${VERSION}`).then(r => r.ok ? r.json() : null).catch(() => null).then(P => {
     if (!P) return; DONJON_PIECES[S] = P;
+    if (S === 'socles') for (let n = 1; n <= 5; n++) loadImage('braz_' + n, `assets/donjons/braseros/b${n}.png?v=${VERSION}`); // braséros pxl
     return Promise.all(Object.entries(P.sprites).flatMap(([id, s]) => [loadImage('dpc_' + id, `assets/donjons/pieces/${S}/${id}.png?v=${VERSION}`)].concat(s.halo ? [loadImage('dpc_' + id + '_halo', `assets/donjons/pieces/${S}/${id}_halo.png?v=${VERSION}`)] : [])));
   })));
 }

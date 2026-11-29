@@ -280,12 +280,13 @@ function drawRoom(lw) {
   // entités triées par y
   const L = [...(D.ents[n] || [])].sort((a, b) => entZ(a) - entZ(b));
   for (const e of L) drawEnt(e, sel && sel.k === 'ent' && sel.e === e, lw);
-  if (placing && hover) { cx.globalAlpha = 0.6; drawEnt((([x, y]) => ({ cls: placing.cls, o: placing.o, piece: placing.piece, x, y }))(snapPiece(placing.piece, hover.x, hover.y, lastEv)), false, lw); cx.globalAlpha = 1; }
+  if (placing && hover) { cx.globalAlpha = 0.6; drawEnt((([x, y]) => ({ cls: placing.cls, o: placing.o, piece: placing.piece, style: placing.style, x, y }))(snapPiece(placing.piece, hover.x, hover.y, lastEv)), false, lw); cx.globalAlpha = 1; }
   if (view === 'sol' && hover) { cx.strokeStyle = '#fff'; cx.lineWidth = lw; const r = brushR, tx = Math.floor(hover.x / TS) - Math.floor((r - 1) / 2), ty = Math.floor(hover.y / TS) - Math.floor((r - 1) / 2); cx.strokeRect(tx * TS, ty * TS, r * TS, r * TS); }
   cx.strokeStyle = '#5a5370'; cx.lineWidth = lw; cx.strokeRect(0, 0, W, H);
 }
 const entZ = e => e.piece && e.piece.b == null ? e.y - 1e6 : e.y; // décor plaqué au sol ou au mur : dessous
 function entBox(e) {
+  if (e.cls === 'Brazier' && e.style && BRAZ[e.style]) return { x: e.x - 13, y: e.y - 34, w: 26, h: 36, img: BRAZ[e.style] };
   if (e.piece) { const P = PIECES[e.piece.S], s = P && P.sprites[e.piece.s]; if (s) return { x: e.x - s.ox, y: e.y - pieceDy(e.piece) - s.oy, w: s.w, h: s.h, img: PIMG[e.piece.s] }; }
   if (e.cls === 'Decor' && e.o) { const m = MODELS.get(e.o.src), w = e.o.w * e.o.s, h = e.o.h * e.o.s; return { x: e.x - w / 2, y: e.y - (e.o.base - e.o.y), w, h, img: m && m.img }; }
   const ic = ICONS[e.cls]; if (!ic) return { x: e.x - 8, y: e.y - 14, w: 16, h: 16 };
@@ -293,6 +294,8 @@ function entBox(e) {
   return { x: e.x - ic.ax / 2, y: e.y - ic.ay / 2, w: ic.w / 2, h: ic.h / 2, img: ic.img };
 }
 const socleLift = so => so === 'jeu' ? 9 : so === 'socle_carre' ? 29 : /^socle_rond/.test(so) ? 22 : 0;
+const BRAZ = {}; // braséros pxl : image 0 de chaque bande (assets/donjons/braseros/b<n>.png, 6 images de 52×72)
+for (let n = 1; n <= 5; n++) loadImg(ROOT + `assets/donjons/braseros/b${n}.png`).then(im => { const c = document.createElement('canvas'); c.width = 52; c.height = 72; c.getContext('2d').drawImage(im, 0, 0, 52, 72, 0, 0, 52, 72); const f = new Image(); f.onload = () => { BRAZ[n] = f; if (view === 'salle') renderLeft(); }; f.src = c.toDataURL(); }).catch(() => {});
 const CHEST_IMG = {}; // les vraies images du jeu : petit coffre (×0,67) et grand coffre (×0,62)
 for (const [k, src, sc] of [['petit', 'assets/deco/chest_closed.png', 0.67], ['grand', 'assets/items/grand_coffre.png', 0.62]]) loadImg(ROOT + src).then(im => { CHEST_IMG[k] = { im, sc }; }).catch(() => {});
 function drawEnt(e, on, lw) {
@@ -324,7 +327,7 @@ cv.addEventListener('pointerdown', e => {
   }
   if (view === 'sol') { commit(); drag = { kind: 'paint' }; paintAt(w, e.button === 2); return; }
   // salle : entités
-  if (placing) { commit(); const [px, py] = snapPiece(placing.piece, w.x, w.y, e), ne = Object.assign({ cls: placing.cls, x: px, y: py, src: FIXED.has(placing.cls) ? 'fixed' : 'make' }, placing.o ? { o: clone(placing.o) } : {}, placing.piece ? { piece: clone(placing.piece) } : {}, placing.cls === 'Chest' ? { give: 'money:20', flag: `c_${did}_${room}_${Date.now() % 100000}` } : {}); (D.ents[room] = D.ents[room] || []).push(ne); pieceTiles(ne); sel = { k: 'ent', e: ne }; focusTxt = true; if (!e.altKey) placing = null; renderLeft(); renderInsp(); return; }
+  if (placing) { commit(); const [px, py] = snapPiece(placing.piece, w.x, w.y, e), ne = Object.assign({ cls: placing.cls, x: px, y: py, src: FIXED.has(placing.cls) ? 'fixed' : 'make' }, placing.o ? { o: clone(placing.o) } : {}, placing.piece ? { piece: clone(placing.piece) } : {}, placing.style ? { style: placing.style } : {}, placing.cls === 'Chest' ? { give: 'money:20', flag: `c_${did}_${room}_${Date.now() % 100000}` } : {}); (D.ents[room] = D.ents[room] || []).push(ne); pieceTiles(ne); sel = { k: 'ent', e: ne }; focusTxt = true; if (!e.altKey) placing = null; renderLeft(); renderInsp(); return; }
   const hit = [...(D.ents[room] || [])].sort((a, b) => entZ(b) - entZ(a)).find(en => { const b = entBox(en); return w.x >= b.x && w.x <= b.x + b.w && w.y >= b.y && w.y <= b.y + b.h; });
   if (hit) { if (e.button === 2) { commit(); delEnt(hit); return; } sel = { k: 'ent', e: hit }; commit(); drag = { kind: 'ent', e: hit, dx: w.x - hit.x, dy: w.y - hit.y, moved: false }; renderInsp(); return; }
   sel = null; renderInsp(); panning = { x: e.clientX, y: e.clientY, ox: cam.ox, oy: cam.oy };
@@ -347,7 +350,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerleave', () => { hover = null; });
 cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top, w = toW(sx, sy); cam.z = Math.min(12, Math.max(0.15, cam.z * Math.exp(-e.deltaY * 0.0015))); cam.ox = w.x - sx / cam.z; cam.oy = w.y - sy / cam.z; }, { passive: false });
 cv.addEventListener('dragover', e => e.preventDefault());
-cv.addEventListener('drop', e => { e.preventDefault(); const k = e.dataTransfer.getData('text/x-lib'); if (!k || view !== 'salle') return; const it = libItem(k); if (!it) return; placing = it; const w = evW(e); commit(); placing = null; const [px, py] = snapPiece(it.piece, w.x, w.y, e), ne = Object.assign({ cls: it.cls, x: px, y: py, src: FIXED.has(it.cls) ? 'fixed' : 'make' }, it.o ? { o: clone(it.o) } : {}, it.piece ? { piece: clone(it.piece) } : {}); (D.ents[room] = D.ents[room] || []).push(ne); pieceTiles(ne); sel = { k: 'ent', e: ne }; focusTxt = true; renderInsp(); });
+cv.addEventListener('drop', e => { e.preventDefault(); const k = e.dataTransfer.getData('text/x-lib'); if (!k || view !== 'salle') return; const it = libItem(k); if (!it) return; placing = it; const w = evW(e); commit(); placing = null; const [px, py] = snapPiece(it.piece, w.x, w.y, e), ne = Object.assign({ cls: it.cls, x: px, y: py, src: FIXED.has(it.cls) ? 'fixed' : 'make' }, it.o ? { o: clone(it.o) } : {}, it.piece ? { piece: clone(it.piece) } : {}, it.style ? { style: it.style } : {}); (D.ents[room] = D.ents[room] || []).push(ne); pieceTiles(ne); sel = { k: 'ent', e: ne }; focusTxt = true; renderInsp(); });
 function adjacent(a, b) { const A = D.rooms[a], B = D.rooms[b]; return A && B && Math.abs(A[0] - B[0]) + Math.abs(A[1] - B[1]) === 1; }
 function paintAt(w, erase) { const T = D.tiles[room], o = Math.floor((brushR - 1) / 2); for (let y = 0; y < brushR; y++) for (let x = 0; x < brushR; x++) { const tx = Math.floor(w.x / TS) - o + x, ty = Math.floor(w.y / TS) - o + y; if (tx < 2 || ty < 2 || tx > 27 || ty > 14) continue; const c = erase ? '_' : brush; T[ty] = T[ty].slice(0, tx) + c + T[ty].slice(tx + 1); } }
 function delEnt(en) { pieceTiles(en, true); const L = D.ents[room]; L.splice(L.indexOf(en), 1); if (sel && sel.e === en) sel = null; renderInsp(); }
@@ -411,9 +414,9 @@ function libItems() {
     return out;
   }
   if (libCat === 'Décor') return [...MODELS.values()].map(m => ({ k: 'D:' + m.src, cls: 'Decor', nom: m.nom, img: m.img, o: decorO(m) }));
-  return (LIB[libCat] || []).filter(c => ICONS[c]).map(c => ({ k: c, cls: c, nom: NOMS[c] || c, img: ICONS[c].img }));
+  return (LIB[libCat] || []).filter(c => ICONS[c]).flatMap(c => [{ k: c, cls: c, nom: NOMS[c] || c, img: ICONS[c].img }].concat(c === 'Brazier' ? [1, 2, 3, 4, 5].filter(n => BRAZ[n]).map(n => ({ k: 'Brazier:' + n, cls: 'Brazier', nom: 'Braséro ' + n, img: BRAZ[n], style: n })) : []));
 }
-function libItem(k) { return libItems().find(i => i.k === k) || (k.startsWith('P:') ? (() => { const c = libCat; libCat = 'Décor des donjons'; const it = libItems().find(i => i.k === k); libCat = c; return it; })() : null) || (k.startsWith('D:') ? (() => { const m = MODELS.get(k.slice(2)); return m && { k, cls: 'Decor', nom: m.nom, img: m.img, o: decorO(m) }; })() : ICONS[k] && { k, cls: k, nom: NOMS[k] || k, img: ICONS[k].img }); }
+function libItem(k) { if (/^Brazier:\d$/.test(k)) { const n = +k.slice(8); return { k, cls: 'Brazier', nom: 'Braséro ' + n, img: BRAZ[n], style: n }; } return libItems().find(i => i.k === k) || (k.startsWith('P:') ? (() => { const c = libCat; libCat = 'Décor des donjons'; const it = libItems().find(i => i.k === k); libCat = c; return it; })() : null) || (k.startsWith('D:') ? (() => { const m = MODELS.get(k.slice(2)); return m && { k, cls: 'Decor', nom: m.nom, img: m.img, o: decorO(m) }; })() : ICONS[k] && { k, cls: k, nom: NOMS[k] || k, img: ICONS[k].img }); }
 function decorO(m) { const s = m.s || 0.5, base = m.base != null ? m.base : m.img.height - 2; return { src: m.src, w: m.img.width, h: m.img.height, s, x: 0, y: 0, base: Math.round(base * s), poly: (m.poly || [[m.img.width * 0.2, base - 8 / s], [m.img.width * 0.8, base - 8 / s], [m.img.width * 0.8, base], [m.img.width * 0.2, base]]).map(([x, y]) => [Math.round(x * s), Math.round(y * s)]), fade: !!m.fade, lumiere: m.lumiere ? Object.assign({}, m.lumiere, { x: Math.round(m.lumiere.x * s), y: Math.round(m.lumiere.y * s) }) : undefined }; }
 function fld(label, html) { return `<div class="field"><label>${label}</label>${html}</div>`; }
 function bind(id, fn, ev = 'input') { const el = $(id); if (el) el.addEventListener(ev, () => { fn(el.type === 'checkbox' ? el.checked : el.value); autosave(); }); }
@@ -436,6 +439,7 @@ function renderInsp() {
     const e = sel.e, nom = e.piece ? pieceNom(e.piece) : e.cls === 'Decor' ? (MODELS.get(e.o.src) || {}).nom || 'Décor' : NOMS[e.cls] || e.cls;
     let h = `<div class="sect">${e.key ? 'Élément du jeu' : 'Ajouté dans l\'atelier'}</div><p>${esc(nom)}</p>` + `<div class="row">${fld('X', `<input id="fX" type="number" value="${e.x}">`)}${fld('Y (pied)', `<input id="fY" type="number" value="${e.y}">`)}</div>`;
     if (e.cls === 'Chest') h += chestUI(e);
+    if (e.cls === 'Brazier') h += fld('Apparence', `<select id="fBz"><option value="0">Braséro d'origine</option>${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${e.style === n ? ' selected' : ''}>Braséro ${n}</option>`).join('')}</select>`);
     if (e.cls === 'Decor' && !e.key) { const sgn = /pancarte|panneau|sign/i.test(e.o.src + ' ' + nom) || e.texte != null, t = `<textarea id="fTxt" rows="5">${esc(e.texte || '')}</textarea>`; h += sgn ? fld('Texte de la pancarte (ligne vide = bulle suivante · « @Héros : … » = le héros parle)', t) : `<details><summary class="small" style="cursor:pointer;margin:6px 0">Ajouter un texte (rend l'objet lisible comme une pancarte)</summary>${t}</details>`; }
     if (e.cls === 'Sign' && e.key) h += fld('Texte de la tablette (ligne vide = bulle suivante · « @Héros : … » = le héros parle)', `<textarea id="fTxt" rows="6">${esc(e.texte || '')}</textarea>`);
     if (e.piece) h += `<p class="small">Décor peint du donjon${e.piece.t ? ' : ses cases de collision le suivent quand tu le déplaces' : ''}.</p>`;
@@ -451,7 +455,7 @@ function renderInsp() {
     h += `<div class="row"><button class="btn" id="bDup">Dupliquer</button><button class="btn dan" id="bDel">Retirer</button></div>`;
     $('insp').innerHTML = h;
     bindCommit('fX'); bind('fX', v => { e.x = +v; pieceTiles(e); }); bindCommit('fY'); bind('fY', v => { e.y = +v; pieceTiles(e); });
-    if (e.cls === 'Chest') bindChest(e); bindCommit('fFlag'); bind('fFlag', v => { e.flag = v.trim(); }); bind('fBig', v => { commit(); e.big = v; }, 'change');
+    if (e.cls === 'Chest') bindChest(e); bind('fBz', v => { commit(); e.style = +v || undefined; }, 'change'); bindCommit('fFlag'); bind('fFlag', v => { e.flag = v.trim(); }); bind('fBig', v => { commit(); e.big = v; }, 'change');
     bind('fHold', v => { commit(); e.hold = v; }, 'change'); bindCommit('fTxt'); bind('fTxt', v => { e.texte = e.cls === 'Decor' && !v.trim() ? undefined : v; }); if (focusTxt && $('fTxt') && (e.cls === 'Sign' || /pancarte|panneau|sign/i.test((e.o || {}).src || ''))) { const t = $('fTxt'); setTimeout(() => t.focus(), 60); } focusTxt = false; bindCommit('fGrp'); bind('fGrp', v => { e.group = v.trim(); });
     $('bDel').onclick = () => { commit(); delEnt(e); };
     $('bDup').onclick = () => { commit(); const c = clone(e); delete c.key; delete c.cells; c.x += 16; c.y += 16; if (c.flag) c.flag += '_2'; D.ents[room].push(c); pieceTiles(c); sel = { k: 'ent', e: c }; renderInsp(); };
@@ -512,9 +516,10 @@ function overrideOf() {
     const base = BASE.ents[n] || [], cur = D.ents[n] || [], byKey = new Map(cur.filter(e => e.key).map(e => [e.key, e])), E = {};
     const removed = base.filter(b => !byKey.has(b.key)).map(b => b.key), moved = {};
     for (const b of base) { const c = byKey.get(b.key); if (c && (c.x !== b.x || c.y !== b.y)) moved[b.key] = [c.x, c.y]; }
-    const props = {}; for (const b of base) { const c = byKey.get(b.key); if (c && b.cls === 'Chest') { const P = {}; if ((c.give || 'key') !== (b.give || 'key')) P.give = c.give; if (!!c.big !== !!b.big) P.big = !!c.big; if (c.socle && c.socle !== (b.big ? 'jeu' : 'aucun') && c.socle !== b.socle) P.socle = c.socle; if (Object.keys(P).length) props[b.key] = P; } if (c && b.cls === 'Sign' && (c.texte || '') !== (b.texte || '')) props[b.key] = { texte: c.texte || '' }; }
+    const props = {}; for (const b of base) { const c = byKey.get(b.key); if (c && b.cls === 'Chest') { const P = {}; if ((c.give || 'key') !== (b.give || 'key')) P.give = c.give; if (!!c.big !== !!b.big) P.big = !!c.big; if (c.socle && c.socle !== (b.big ? 'jeu' : 'aucun') && c.socle !== b.socle) P.socle = c.socle; if (Object.keys(P).length) props[b.key] = P; }
+      if (c && b.cls === 'Brazier' && (c.style || 0) !== (b.style || 0)) props[b.key] = { style: c.style || 0 }; if (c && b.cls === 'Sign' && (c.texte || '') !== (b.texte || '')) props[b.key] = { texte: c.texte || '' }; }
     if (Object.keys(props).length) E.props = props;
-    const added = cur.filter(e => !e.key).map(e => { const a = { type: e.cls, x: e.x, y: e.y, src: FIXED.has(e.cls) ? 'fixed' : 'make' }; for (const k of ['flag', 'give', 'big', 'socle', 'texte', 'hold', 'group']) if (e[k] != null && e[k] !== '') a[k] = e[k]; if (e.o) a.o = Object.assign({}, e.o, { x: 0, y: 0 }); if (e.piece) a.piece = e.piece; return a; });
+    const added = cur.filter(e => !e.key).map(e => { const a = { type: e.cls, x: e.x, y: e.y, src: FIXED.has(e.cls) ? 'fixed' : 'make' }; for (const k of ['flag', 'give', 'big', 'socle', 'style', 'texte', 'hold', 'group']) if (e[k] != null && e[k] !== '') a[k] = e[k]; if (e.o) a.o = Object.assign({}, e.o, { x: 0, y: 0 }); if (e.piece) a.piece = e.piece; return a; });
     if (removed.length) E.removed = removed; if (Object.keys(moved).length) E.moved = moved; if (added.length) E.added = added;
     if (Object.keys(E).length) ov.ents[n] = E;
   }
