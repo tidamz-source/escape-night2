@@ -16,7 +16,7 @@ python3 tools/donjons/crop_icons.py
 
 ## Décor du donjon (bannières, piliers, lanternes, statues…)
 
-Les éléments peints dans les fonds pxl (`tools/donjon-peint/*.px.js`, enveloppés par `piece()` de `pieces.px.js`) sont sortis des fonds et deviennent des entités `DonjonPiece` : on peut les déplacer, les retirer ou en ajouter (catégorie « Décor du donjon »). Les pièces à cases (piliers, rochers, statues) emportent leurs cases de collision `k`.
+Les éléments peints dans les fonds pxl (`tools/donjon-peint/*.px.js`, enveloppés par `piece()` de `pieces.px.js`) sont sortis des fonds et deviennent des entités `DonjonPiece` : on peut les déplacer, les retirer ou en ajouter (catégorie « Décor des donjons », commune aux 6 donjons). Les pièces à cases (piliers, rochers, statues) emportent leurs cases de collision `k`.
 
 Après un changement d'un fond pxl :
 

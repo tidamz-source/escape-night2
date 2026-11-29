@@ -10,7 +10,7 @@ const OUT = path.join(__dirname);
   const data = await p.evaluate(() => {
     const SAVE0 = JSON.stringify(SAVE);
     const IDS = ['cave', 'bois', 'mines', 'temple', 'tower', 'castle'], out = { donjons: {}, icons: {} }, inst = {};
-    const info = e => { const o = {}; for (const k of ['flag', 'give', 'big', 'group', 'hold']) if (e[k] != null && typeof e[k] !== 'function' && typeof e[k] !== 'object') o[k] = e[k]; if (e.lines && e.lines[0]) o.texte = e.lines.map(l => l.text).join('\n\n'); if (e instanceof DonjonPiece) o.piece = Object.assign({ S: e.S }, e.q); return o; };
+    const info = e => { const o = {}; for (const k of ['flag', 'give', 'big', 'group', 'hold']) if (e[k] != null && typeof e[k] !== 'function' && typeof e[k] !== 'object') o[k] = e[k]; if (e.lines && e.lines[0]) o.texte = e.lines.map(l => (l.who ? '@' + (l.who === '{hero}' ? 'Héros' : l.who) + (l.face ? '/' + l.face : '') + ' : ' : '') + l.text).join('\n\n'); if (e instanceof DonjonPiece) o.piece = Object.assign({ S: e.S }, e.q); return o; };
     for (const id of IDS) {
       const A = G.areas[id], sp = A.spec, h = A.h, names = Object.keys(sp.rooms), prevA = G.area; G.area = A;
       const D = { id, name: sp.name, theme: sp.theme, cols: sp.cols || 4, rows: sp.rows || 4, entry: sp.entry, boss: sp.boss, rooms: JSON.parse(JSON.stringify(sp.rooms)), links: [], tiles: {}, paint: {}, ents: {} };

@@ -56,6 +56,7 @@ function donjonEnts(spec, OV, n, L, src, h) {
   for (const e of L) {
     if (e.x < -9000) continue; const k = donjonKey(n, e, h); if (rm.has(k)) continue;
     if (E.props && E.props[k] && E.props[k].give && e instanceof Chest) { e.give = donjonGive(E.props[k].give, spec); e.msg = donjonChestMsg(e.give); } // contenu changé dans l'atelier
+    if (E.props && E.props[k] && E.props[k].texte != null && e instanceof Sign) e.lines = donjonLines(E.props[k].texte); // texte de tablette changé dans l'atelier
     if (mv[k]) { const p = h.pos(n, mv[k][0], mv[k][1]), dx = p.x - e.x, dy = p.y - e.y; e.x = p.x; e.y = p.y; if (e.sx != null) { e.sx += dx; e.sy += dy; } if (e.gy != null) e.gy += dy; }
     out.push(e);
   }
@@ -73,12 +74,14 @@ function donjonChestMsg(g) {
   if (g === 'piece_coeur') return undefined; // le jeu écrit lui-même le message du quart de cœur
   const it = typeof DATA !== 'undefined' && DATA.items && DATA.items[g]; return [{ text: `Tu as trouvé : ${it ? it.name : g} !` }];
 }
+// un paragraphe = une bulle ; « @Héros : … » (ou « @Héros/o : … » avec une expression) fait parler le héros, « @Nom : … » un autre personnage
+const donjonLines = t => String(t || '…').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^@([^:\n/]+?)(?:\/(\w+))?\s*:\s*([\s\S]*)$/); if (!m) return { text: x }; const L = { who: m[1].trim() === 'Héros' ? '{hero}' : m[1].trim(), text: m[3] }; if (m[2]) L.face = m[2]; return L; });
 function donjonMake(a, p, spec) {
   try {
     if (a.type === 'Decor') return new CarteObj(Object.assign({}, a.o, { x: Math.round(p.x - a.o.w * a.o.s / 2), y: Math.round(p.y - (a.o.base - a.o.y)), base: p.y, poly: (a.o.poly || []).map(([x, y]) => [x - a.o.x + Math.round(p.x - a.o.w * a.o.s / 2), y - a.o.base + p.y]) }));
     if (a.type === 'Chest') { const give = donjonGive(a.give, spec); return new Chest(p.x, p.y, { flag: a.flag || 'dchest_' + Math.round(p.x) + '_' + Math.round(p.y), give, big: !!a.big, msg: donjonChestMsg(give) }); }
     if (a.type === 'KeyPickup') return new KeyPickup(p.x, p.y, a.flag || 'dkey_' + Math.round(p.x) + '_' + Math.round(p.y));
-    if (a.type === 'Sign') return new Sign(p.x, p.y, [{ text: a.texte || '…' }]);
+    if (a.type === 'Sign') return new Sign(p.x, p.y, donjonLines(a.texte));
     if (a.type === 'Plate') return new Plate(p.x, p.y, a.flag || 'dplate', { hold: !!a.hold });
     if (a.type === 'Torch') return new Torch(p.x, p.y, a.group || 'dtorch');
     if (a.type === 'DonjonPiece') return a.piece && DONJON_PIECES[a.piece.S] ? new DonjonPiece(p.x, p.y, a.piece, a.piece.S) : null;
