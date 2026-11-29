@@ -263,7 +263,9 @@ function doRedo() { if (!redo.length) return; undo.push(JSON.stringify(S)); S = 
 function setCell(tx, ty, t) { if (tx < 0 || ty < 0 || tx >= S.cols || ty >= S.rows) return; const r = S.grille[ty]; if (r[tx] === t) return; S.grille[ty] = r.slice(0, tx) + t + r.slice(tx + 1); }
 
 // placer un objet depuis un modèle : (x, y) = milieu du pied, en px du monde
+let focusTexte = false; // une pancarte qu'on vient de poser : son texte est prêt à être tapé
 function placeModel(m, wx, wy, e) {
+  focusTexte = true;
   const w = m.img.width * m.s, h = m.img.height * m.s;
   let x = wx - w / 2, y = wy - m.base * m.s;
   if (snapOn(e)) { x = Math.round(x / TS) * TS; const by = Math.round((y + m.base * m.s) / TS) * TS; y = by - m.base * m.s; }
@@ -616,7 +618,9 @@ function renderInsp() {
   const o = sel.o;
   if (sel.k === 'obj') {
     const m = modelOf(o);
+    const isSign = SIGN_RE.test(o.src) || SIGN_RE.test(m ? m.nom : '') || o.texte != null, txt = `<textarea id="fTexte" rows="5" placeholder="« À l\'ouest : la Forêt. »">${esc(o.texte || '')}</textarea>`;
     I.innerHTML = `<div class="sect">Objet</div><p>${esc(m ? m.nom : o.src)}</p>` +
+      (isSign ? `<div class="sect">Texte de la pancarte</div>` + fld('Ce qu\'on lit en s\'approchant (ligne vide = bulle suivante)', txt) : '') +
       `<div class="row">${fld('X', `<input id="fX" type="number" value="${o.x}">`)}${fld('Y', `<input id="fY" type="number" value="${o.y}">`)}</div>` +
       fld('Ligne de pied (y du point le plus bas)', `<input id="fBase" type="number" value="${o.base}">`) + `<p class="small">${piedOf(o).length} points. Clique un « + » bleu pour ajouter un point, Alt+clic sur un carré bleu pour le retirer. Le carré bleu à droite monte ou descend toute la ligne.</p><div class="row"><button class="btn" id="bFlat">Ligne droite</button></div>` +
       `<label class="chk"><input type="checkbox" id="fFade"${o.fade ? ' checked' : ''}> Transparent quand on passe derrière</label>` +
@@ -624,7 +628,7 @@ function renderInsp() {
       `<div class="sect">Collision</div><p class="small">${o.poly.length} points. Clique un « + » au milieu d\'un bord pour ajouter un point et place-le en glissant · Alt+clic (ou clic droit) sur un point : le retirer. Autant de points que tu veux.</p>` +
       `<div class="row"><button class="btn" id="bBox">Boîte au pied</button><button class="btn" id="bNone">Aucune</button><button class="btn" id="bModel">Reprendre le modèle</button></div>` +
       fld('Taille', `<div class="row" style="margin:0"><input id="fSc" type="number" min="5" max="800" step="5" value="${Math.round(o.s / (m ? m.s : o.s) * 100)}" style="width:90px"> % <button class="btn" id="bSc100">100 %</button></div>`) + `<p class="small">Ou tire le carré blanc en bas à droite de l'objet (Maj : sans paliers de 5 %).</p>` +
-      (SIGN_RE.test(o.src) || o.texte ? `<div class="sect">Texte de la pancarte</div>` + fld('Ce qu\'on lit en s\'approchant (ligne vide = bulle suivante)', `<textarea id="fTexte" placeholder="« À l\'ouest : la Forêt. »">${esc(o.texte || '')}</textarea>`) : '') +
+      (isSign ? '' : `<details><summary class="small" style="cursor:pointer;margin:10px 0 4px">Ajouter un texte (rend l'objet lisible comme une pancarte)</summary>${txt}</details>`) +
       `<div class="sect">Lumière</div>` + (o.lumiere ? `<div class="row">${fld('Couleur', `<input id="fLc" type="color" value="${o.lumiere.c}">`)}${fld('Rayon', `<input id="fLr" type="number" min="8" max="200" step="2" value="${o.lumiere.r}">`)}</div><label class="chk"><input type="checkbox" id="fLf"${o.lumiere.flick ? ' checked' : ''}> Scintillement aléatoire</label><div class="row"><button class="btn" id="bLc0">Jaune</button><button class="btn dan" id="bLoff">Retirer la lumière</button></div><p class="small">Tire le losange coloré pour placer la flamme. La lumière se voit la nuit dans le jeu (et en mode Tester).</p>` : `<div class="row"><button class="btn" id="bLon">+ Ajouter une lumière</button></div>`) +
       `<div class="sect">Visuel</div><div class="row"><button class="btn" id="bVis">Mettre à jour le visuel…</button></div><p class="small">Remplace l'image de « ${esc(m ? m.nom : '')} » partout sur la carte ; pied et collision suivent.</p>` +
       `<div class="row"><button class="btn" id="bSave">Enregistrer comme modèle</button></div><p class="small">Pied, collision et transparence deviennent la règle pour les prochains « ${esc(m ? m.nom : '')} ».</p>`;
@@ -640,7 +644,7 @@ function renderInsp() {
     $('bModel').onclick = () => { if (!m) return; commit(); o.base = Math.round(o.y + m.base * o.s); o.poly = m.poly.map(([px, py]) => [Math.round(o.x + px * o.s), Math.round(o.y + py * o.s)]); o.pied = m.pied ? m.pied.map(([px, py]) => [Math.round(o.x + px * o.s), Math.round(o.y + py * o.s)]) : null; syncBase(o); o.fade = !!m.fade; o.lumiere = m.lumiere ? { ...m.lumiere, x: Math.round(o.x + m.lumiere.x * o.s), y: Math.round(o.y + m.lumiere.y * o.s) } : null; if (o.flip) { o.flip = false; flipObj(o); } renderInsp(); };
     $('bVis').onclick = () => { if (m) { visTarget = m; $('fileVis').click(); } };
     bindCommit('fSc'); bind('fSc', v => { const n = +v; if (n >= 5) scaleObj(o, (m ? m.s : o.s) * n / 100); }); $('bSc100').onclick = () => { if (!m) return; commit(); scaleObj(o, m.s); renderInsp(); };
-    if ($('fTexte')) { bindCommit('fTexte'); bind('fTexte', v => { o.texte = v.trim() ? v : undefined; }); }
+    if ($('fTexte')) { bindCommit('fTexte'); bind('fTexte', v => { o.texte = v.trim() ? v : undefined; }); if (focusTexte && isSign) { const t = $('fTexte'); setTimeout(() => t.focus(), 60); } } focusTexte = false;
     if (o.lumiere) { bind('fLc', v => { o.lumiere.c = v; }); bind('fLr', v => { o.lumiere.r = Math.max(8, +v); }); bind('fLf', v => { commit(); o.lumiere.flick = v; }, 'change'); $('bLc0').onclick = () => { commit(); o.lumiere.c = '#ffd27a'; renderInsp(); }; $('bLoff').onclick = () => { commit(); o.lumiere = null; renderInsp(); }; bindCommit('fLc'); bindCommit('fLr'); }
     else $('bLon').onclick = () => { commit(); const W = o.w * o.s, d = m ? defaultLight(m) : null; o.lumiere = d ? { ...d, x: Math.round(o.x + (o.flip ? m.img.width - d.x : d.x) * o.s), y: Math.round(o.y + d.y * o.s) } : { x: Math.round(o.x + W / 2), y: Math.round(o.y + 8), r: 48, c: '#ffd27a', flick: true }; renderInsp(); };
     $('bSave').onclick = () => { if (!m) return; m.s = o.s; const W = o.w * o.s; m.base = Math.round((o.base - o.y) / o.s); m.poly = o.poly.map(([x, y]) => [Math.round(((o.flip ? o.x + W - (x - o.x) : x) - o.x) / o.s), Math.round((y - o.y) / o.s)]); if (o.flip) m.poly.reverse(); m.pied = o.pied ? o.pied.map(([x, y]) => [Math.round(((o.flip ? o.x + W - (x - o.x) : x) - o.x) / o.s), Math.round((y - o.y) / o.s)]) : null; if (m.pied && o.flip) m.pied.reverse(); m.fade = o.fade; m.lumiere = o.lumiere ? { ...o.lumiere, x: Math.round(((o.flip ? o.x + W - (o.lumiere.x - o.x) : o.lumiere.x) - o.x) / o.s), y: Math.round((o.lumiere.y - o.y) / o.s) } : null; m.edited = true; if (m.isNew) idbPut('models', m.src, modelRecord(m)); toast('Modèle « ' + m.nom + ' » mis à jour'); };
