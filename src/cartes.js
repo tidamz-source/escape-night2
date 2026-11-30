@@ -198,6 +198,8 @@ function carteFine(C, g) {
 }
 
 function carteArea(C, old) {
+  // Lac : les gros rochers posés au défilé ouest forment l'éboulement à faire sauter (ni décor ni collision fixes)
+  if (C.id === 'lac' && !C.eboulement) { C.eboulement = (C.objets || []).filter(o => /secretrock/.test(o.src) && o.x < 10 * TS); C.objets = (C.objets || []).filter(o => !C.eboulement.includes(o)); }
   const g = C.grille.map(r => r.split(''));
   // une porte vers un donjon (temple, tour…) : comme les anciennes cartes, une case de sortie au seuil
   const dDoors = (C.portes || []).filter(p => CARTE_DONJONS[p.vers]);
@@ -290,7 +292,8 @@ function carteRecaleLac(A, C) {
   }
   A.ents = keep;
   A.ents.push(new Post(36 * TS + 8, 10 * TS + 4), new Post(36 * TS + 8, 17 * TS + 4));                     // le grappin pour passer la rivière
-  A.ents.push(new Rubble(2 * TS + 8, 28 * TS + 12, 'rubble1'), new Rubble(2 * TS + 8, 29 * TS + 12, 'rubble2')); // l'éboulement du défilé, vers les Terres de Minuit
+  if ((C.eboulement || []).length) C.eboulement.forEach((o, i) => A.ents.push(Object.assign(new Rubble(o.x + o.w * o.s / 2, o.base, 'rubble' + (i + 1)), { o }))); // l'éboulement posé dans l'atelier
+  else A.ents.push(new Rubble(2 * TS + 8, 28 * TS + 12, 'rubble1'), new Rubble(2 * TS + 8, 29 * TS + 12, 'rubble2')); // l'éboulement du défilé, vers les Terres de Minuit
   A.update = function (G) {
     const P = G.player;
     if (!SAVE.lacCrossed && P.y > 16 * TS) { SAVE.lacCrossed = true; persist(); }

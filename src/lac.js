@@ -1,7 +1,9 @@
 'use strict';
 // ---------- le lac : au sud-est du village (ravin, temple englouti, île de la tour, défilé du château) ----------
 class Rubble extends Boulder { // éboulement du défilé : les deux rochers sautés ouvrent la route du château
-  onBlast(G) { super.onBlast(G); if (SAVE.rubble1 && SAVE.rubble2 && !SAVE.castleOpen) { SAVE.castleOpen = true; persist(); G.say([{ who: 'Lumi', text: 'La route du Château de Minuit est ouverte ! Papa est tout au bout.' }]); } }
+  get dead() { return !!SAVE[this.flag] || !!SAVE.castleOpen; } // une fois la route ouverte, plus aucun rocher
+  draw() { const o = this.o, im = o && IMG['cobj_' + o.src]; if (!im) return super.draw(); ctx.drawImage(im, o.x, o.y, o.w * o.s, o.h * o.s); } // rocher posé dans l'Atelier Carte
+  onBlast(G) { super.onBlast(G); const all = G.area.ents.filter(e => e instanceof Rubble); if ((all.length ? all.every(r => SAVE[r.flag]) : SAVE.rubble1 && SAVE.rubble2) && !SAVE.castleOpen) { SAVE.castleOpen = true; persist(); G.say([{ who: 'Lumi', text: 'La route du Château de Minuit est ouverte ! Papa est tout au bout.' }]); } }
 }
 // façades : le temple à moitié englouti, la tour des artificiers (la porte reste ouverte sur la tuile de sortie)
 class Facade {
