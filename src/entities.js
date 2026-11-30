@@ -323,7 +323,7 @@ class Player {
     const look = !attacking && !holding && this.look && this.look.split('_').includes(this.dir) && heroHasDir(SAVE.hero, this.look) ? this.look : this.dir;
     drawHero(SAVE.hero, this.x + vx * lunge, this.y + vy * lunge, look, (this.moving && !attacking) || this.roll > 0, this.moving ? this.anim : G.t);
     if (this.roll > 0) ctx.restore();
-    if (Inventory.has('bouclier') && !attacking && this.roll <= 0 && this.dir !== 'up') this.drawShield();
+    // (le bouclier ne se dessine plus sur le héros : il ressemblait à une sacoche sur sa hanche ; il protège toujours)
     if (this.spinT > 0) { ctx.save(); ctx.strokeStyle = 'rgba(220,250,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); const a0 = (0.3 - this.spinT) / 0.3 * Math.PI * 2; ctx.arc(this.x, this.y - 8, 24, a0, a0 + Math.PI * 1.3); ctx.stroke(); ctx.restore(); }
     if (attacking && this.dir !== 'up') this.drawBranch(p);
     if (holding && this.dir !== 'up') this.drawBranch(0.3125); // épée tendue devant, prête à tournoyer
