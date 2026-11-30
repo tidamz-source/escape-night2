@@ -288,14 +288,14 @@ function carteRecalePres(A, C) {
   const keep = [];
   for (const e of A.ents) {
     if (e instanceof Post) continue;
-    if (e instanceof Chest && e.flag === 'hp_ilot_pres') { e.x = 488; e.y = 284; }
+    if (e instanceof Chest && e.flag === 'hp_ilot_pres') { e.x = 468; e.y = 286; }
     else if (typeof LostFirefly !== 'undefined' && e instanceof LostFirefly && e.id === 'f_i1') { e.x = 476; e.y = 298; }
     else if (e instanceof NPC && e.o && e.o.look === 'hugo') { e.x = 351; e.y = 274; }
     else if (!e.ghost && !e.isHouse && !(e instanceof CarteObj)) { const [x, y] = carteFree(A, e.x, e.y); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
     keep.push(e);
   }
   A.ents = keep;
-  A.ents.push(new Post(386, 284), new Post(466, 284)); // le grappin : de la berge à l'îlot (et retour)
+  A.ents.push(new Post(488, 364), new Post(488, 292)); // le grappin : de la rive sud à l'îlot (et retour)
 }
 // les Dunes refaites dans l'atelier : l'oasis et son îlot (coffre, poteaux du grappin)
 function carteRecaleDunes(A, C) {
