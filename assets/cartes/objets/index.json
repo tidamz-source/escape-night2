@@ -961,5 +961,83 @@
    ]
   ],
   "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/maison_peche.png",
+  "nom": "maison_peche",
+  "cat": "Bâtiments",
+  "s": 0.5,
+  "base": 284,
+  "poly": [
+   [
+    41,
+    248
+   ],
+   [
+    146,
+    248
+   ],
+   [
+    146,
+    288
+   ],
+   [
+    41,
+    288
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/sapin.png",
+  "nom": "sapin",
+  "cat": "Arbres",
+  "s": 1,
+  "base": 743,
+  "poly": [
+   [
+    92,
+    725
+   ],
+   [
+    326,
+    725
+   ],
+   [
+    326,
+    745
+   ],
+   [
+    92,
+    745
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/temple.png",
+  "nom": "temple",
+  "cat": "Bâtiments",
+  "s": 0.5,
+  "base": 425,
+  "poly": [
+   [
+    85,
+    389
+   ],
+   [
+    301,
+    389
+   ],
+   [
+    301,
+    429
+   ],
+   [
+    85,
+    429
+   ]
+  ],
+  "fade": true
  }
 ]

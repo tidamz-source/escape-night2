@@ -418,7 +418,7 @@ const RELAYS = {
   collines: { name: 'Les Collines', area: 'collines', pos: () => ({ x: 34 * TS, y: 32 * TS + 4, dir: 'down' }) },
   foret: { name: 'La Forêt', area: 'foret', pos: () => ({ x: 54 * TS, y: 29 * TS + 4, dir: 'down' }) },
   montagne: { name: 'La Montagne', area: 'montagne', pos: () => ({ x: 8 * TS, y: 27 * TS + 4, dir: 'down' }) },
-  lac: { name: 'Le Lac', area: 'lac', pos: () => ({ x: 38 * TS, y: 13 * TS + 4, dir: 'down' }) },
+  lac: { name: 'Le Lac', area: 'lac', pos: () => ({ x: 36 * TS, y: 8 * TS + 4, dir: 'down' }) },
   cote: { name: 'La Côte', area: 'cote', pos: () => ({ x: 10 * TS, y: 29 * TS + 4, dir: 'down' }) },
   terres: { name: 'Les Terres de Minuit', area: 'terres', pos: () => ({ x: 50 * TS, y: 42 * TS + 4, dir: 'down' }) },
 };

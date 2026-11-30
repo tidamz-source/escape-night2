@@ -199,6 +199,9 @@ function carteFine(C, g) {
 
 function carteArea(C, old) {
   const g = C.grille.map(r => r.split(''));
+  // une porte vers un donjon (temple, tour…) : comme les anciennes cartes, une case de sortie au seuil
+  const dDoors = (C.portes || []).filter(p => CARTE_DONJONS[p.vers]);
+  for (const p of dDoors) { const ch = CARTE_DONJONS[p.vers], ty = Math.floor(p.y / TS); for (let tx = Math.floor((p.x - 8) / TS); tx <= Math.floor((p.x + 8) / TS); tx++) if (g[ty] && g[ty][tx] != null && !SOLID.has(g[ty][tx])) g[ty][tx] = ch; }
   (C.sorties || []).forEach((s, i) => { const ch = String(i + 1); for (let ty = s.ty; ty < s.ty + s.th; ty++) for (let tx = s.tx; tx < s.tx + s.tw; tx++) if (g[ty] && g[ty][tx] != null) g[ty][tx] = ch; });
   let A;
   if (old) { A = old; A.g = g; A.cols = g[0].length; A.rows = g.length; A.w = A.cols * TS; A.h = A.rows * TS; }
@@ -217,9 +220,10 @@ function carteArea(C, old) {
   if (dep) A.start = { x: dep.x, y: dep.y, dir: dep.dir || 'down' };
   A.exits = {};
   (C.sorties || []).forEach((s, i) => { A.exits[String(i + 1)] = G => G.enter(s.vers, ZONE_ARRIVE[s.arrivee] || (G.areas[s.vers] && G.areas[s.vers].start)); });
+  for (const p of dDoors) { A.exits[CARTE_DONJONS[p.vers]] = G => G.enter(p.vers, G.areas[p.vers].start); A.fromDungeon = { x: p.x, y: p.y + 20, dir: 'down' }; } // en ressortant du donjon : devant sa porte
   // une porte vers une maison que la zone avait déjà garde ses conditions (maison à louer, partie au camping…)
   const oldH = (old && old.houses) || [], lockOf = id => { const h = oldH.find(h => h.id === id); return h && h.o && h.o.locked; };
-  if ((C.portes || []).length || !old) A.houses = (C.portes || []).filter(p => p.vers && !/^phare/.test(p.vers)).map(p => ({ id: p.vers, x: p.x, y: p.y, o: { w: p.w || 3, d: 1, painted: true, locked: p.ferme ? () => p.ferme : lockOf(p.vers) || CARTE_LOCKS[p.vers] || null } }));
+  if ((C.portes || []).length || !old) A.houses = (C.portes || []).filter(p => p.vers && !/^phare/.test(p.vers) && !CARTE_DONJONS[p.vers]).map(p => ({ id: p.vers, x: p.x, y: p.y, o: { w: p.w || 3, d: 1, painted: true, locked: p.ferme ? () => p.ferme : lockOf(p.vers) || CARTE_LOCKS[p.vers] || null } }));
   const sp0 = old && old.spawn;
   if (old) A.afterSpawn = () => carteRecale(A, C); // après les apparitions du monde et des quêtes (game.js)
   A.spawn = function () {
@@ -244,6 +248,7 @@ function carteArea(C, old) {
 }
 // les éléments que la zone posait pour l'ancienne carte peinte : on les accorde au nouveau décor
 function carteRecale(A, C) {
+  if (C.id === 'lac') carteRecaleLac(A, C);
   const signs = (C.objets || []).filter(o => /pancarte|panneau|sign/i.test(o.src) && !o.texte), told = (C.objets || []).filter(o => o.texte);
   if ((C.objets || []).some(o => o.lumiere)) A.ents = A.ents.filter(e => !(typeof LightSpot !== 'undefined' && e instanceof LightSpot)); // les lanternes posées remplacent les lumières invisibles de l'ancienne carte
   for (const e of A.ents) {
@@ -261,7 +266,35 @@ function carteRecale(A, C) {
     if (typeof PromoFlag !== 'undefined' && e instanceof PromoFlag) { const d = (C.portes || []).find(p => p.vers === e.shop); if (d) { e.x = d.x + 16; e.y = d.y + 6; } }
   }
 }
+// portes de l'atelier qui mènent à un donjon : la lettre de leur case de sortie
+const CARTE_DONJONS = { cave: 'G', bois: 'H', mines: 'J', temple: 'M', tower: 'N', castle: 'O' };
 // portes de l'atelier dont l'ouverture dépend de la partie
 const CARTE_LOCKS = { horloge: () => SAVE.cleTour ? null : 'La porte de la tour-horloge est fermée à clé. Anselme, l\'ancien horloger, avait la clé.' };
-let PHARE_SORTIE = null; // sortie du phare vers la Côte quand le phare est posé dans l'atelier
+let PHARE_SORTIE = null;
+// le Lac refait dans l'atelier : les énigmes de l'ancienne carte (grappin, éboulement) suivent le nouveau décor
+function carteRecaleLac(A, C) {
+  const solid = (x, y) => { const t = A.tile(Math.floor(x / TS), Math.floor(y / TS)); return SOLID.has(t) || t === '~'; };
+  const free = (x, y) => { if (!solid(x, y)) return [x, y]; const tx0 = Math.floor(x / TS), ty0 = Math.floor(y / TS); for (let r = 1; r < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const tx = tx0 + dx, ty = ty0 + dy, t = A.tile(tx, ty); if (t && !SOLID.has(t) && t !== '~' && !/[0-9A-Z]/.test(t)) return [tx * TS + 8, ty * TS + 12]; } return [x, y]; };
+  const keep = [];
+  for (const e of A.ents) {
+    if (e instanceof Post) continue; if (typeof Facade !== 'undefined' && e instanceof Facade) continue; // le temple est posé dans l'atelier
+    if (e instanceof Decor && e.kind === 'boat') continue;                                               // la barque est peinte
+    if (typeof Rubble !== 'undefined' && e instanceof Rubble) continue;
+    if (e instanceof Sign && /chenal/.test(JSON.stringify(e.lines))) continue;                           // la Côte se rejoint par la berge est
+    if (e instanceof Sign && /pont a été emporté/.test(JSON.stringify(e.lines))) { e.x = 33 * TS; e.y = 9 * TS + 12; }
+    else if (e instanceof Sign && /Temple englouti/.test(JSON.stringify(e.lines))) { e.x = 33 * TS; e.y = 48 * TS + 12; }
+    else if (e instanceof Sign && /Défilé/.test(JSON.stringify(e.lines))) { e.x = 6 * TS; e.y = 26 * TS + 12; }
+    else if (typeof Relay !== 'undefined' && e instanceof Relay) { e.x = 40 * TS; e.y = 8 * TS + 12; }
+    else if (!e.ghost && !e.isHouse && !(typeof Eel !== 'undefined' && e instanceof Eel) && !(e instanceof CarteObj)) { const [x, y] = free(e.x, e.y); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
+    keep.push(e);
+  }
+  A.ents = keep;
+  A.ents.push(new Post(36 * TS + 8, 10 * TS + 4), new Post(36 * TS + 8, 17 * TS + 4));                     // le grappin pour passer la rivière
+  A.ents.push(new Rubble(2 * TS + 8, 28 * TS + 12, 'rubble1'), new Rubble(2 * TS + 8, 29 * TS + 12, 'rubble2')); // l'éboulement du défilé, vers les Terres de Minuit
+  A.update = function (G) {
+    const P = G.player;
+    if (!SAVE.lacCrossed && P.y > 16 * TS) { SAVE.lacCrossed = true; persist(); }
+    if (!SAVE.lacHint && P.y < 10 * TS && !Inventory.has('grappin')) { SAVE.lacHint = true; G.say(Story.script('lacNoHook')); }
+  };
+} // sortie du phare vers la Côte quand le phare est posé dans l'atelier
 function applyCartes(areas) { for (const id in CARTES) { try { areas[id] = carteArea(CARTES[id], areas[id]); } catch (e) { console.warn('carte', id, e); } } }
