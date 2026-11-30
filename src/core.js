@@ -1,6 +1,6 @@
 'use strict';
 // ---------- constantes ----------
-const VERSION = 'v8.33.2';
+const VERSION = 'v8.34.0';
 const W = 480, H = 270, SC = 2, TS = 16;
 const CHAR_SC = 0.75; // personnages (héros, PNJ, monstres) : 1 pixel d'image = 1,5 pixel d'écran (150 %)
 const cv = document.getElementById('c');
@@ -57,9 +57,9 @@ const HERO_SHEETS = ['sacha', 'cam', 'rox'];
 const FACES = ['sacha', 'cam', 'rox', 'papa', 'amandine', 'claudine'].flatMap(w => ['smile', 'o', 'angry', 'wink'].map(m => `${w}_${m}`)).filter(k => k !== 'amandine_o' && k !== 'amandine_angry' && k !== 'amandine_wink' && k !== 'claudine_o' && k !== 'claudine_angry' && k !== 'claudine_wink');
 // PNJ PixelLab (assets/npc/pl/<clé>.png : 8 directions sur une ligne, l'animation d'attente de face en dessous)
 const PL_KEYS = ['filou', 'bucheron_noaxe', 'garde', 'arthur', 'jules', 'lila', 'fantome', 'epiciere', 'sage', 'pierrette', 'fossoyeur', 'coquillages', 'hugo', 'herboriste', 'bucheron', 'gnome', 'firmin', 'gaelle', 'artificiere', 'gardien', 'ermite', 'vagabond', 'pauline', 'odette', 'lavandiere', 'crieur', 'forgeron', 'bastien', 'pervenche', 'margot', 'pecheur', 'berger', 'mahaut', 'gaspard', 'amandine', 'claudine', 'papa', 'aubergiste', 'lampions'];
-const PL_WALK = ['pierrette', 'bastien', 'pauline', 'lavandiere', 'vagabond', 'arthur', 'jules', 'fossoyeur', 'margot', 'odette', 'coquillages', 'crieur']; // PNJ qui ont une animation de marche
+const PL_WALK = ['pierrette', 'amandine', 'papa', 'bastien', 'pauline', 'lavandiere', 'vagabond', 'arthur', 'jules', 'fossoyeur', 'margot', 'odette', 'coquillages', 'crieur']; // PNJ qui ont une animation de marche
 // boss et monstres PixelLab (planches : 8 directions sur une ligne, animations en dessous)
-const BOSS_IMGS = [['boss_shadow', 'boss/shadow'], ['boss_queen', 'boss/queen'], ['boss_mole', 'boss/mole'], ['mob_boar', 'mobs/boar'], ['mob_raccoon', 'mobs/raccoon'], ['mob_bat', 'mobs/bat'], ['mob_shadow', 'mobs/shadow'], ['mob_wisp', 'mobs/wisp'], ['mob_squirrel', 'mobs/squirrel'], ['mob_crow', 'mobs/crow'], ['mob_gnome', 'mobs/gnome'], ['mob_spider', 'mobs/spider'], ['mob_crab', 'mobs/crab'], ['mob_eel', 'mobs/eel'], ['mob_skeleton', 'mobs/skeleton'], ['mob_gargoyle', 'mobs/gargoyle'], ['mob_dog', 'mobs/dog'], ['mob_sheep', 'mobs/sheep'], ['mob_ram', 'mobs/ram'], ['mob_chicken', 'mobs/chicken'], ['boss_king', 'boss/king'], ['boss_mknight', 'boss/mknight'], ['boss_iknight', 'boss/iknight'], ['boss_owl', 'boss/owl']];
+const BOSS_IMGS = [['boss_shadow', 'boss/shadow'], ['boss_queen', 'boss/queen'], ['boss_mole', 'boss/mole'], ['mob_boar', 'mobs/boar'], ['mob_raccoon', 'mobs/raccoon'], ['mob_bat', 'mobs/bat'], ['mob_shadow', 'mobs/shadow'], ['mob_wisp', 'mobs/wisp'], ['mob_squirrel', 'mobs/squirrel'], ['mob_crow', 'mobs/crow'], ['mob_gnome', 'mobs/gnome'], ['mob_spider', 'mobs/spider'], ['mob_crab', 'mobs/crab'], ['mob_eel', 'mobs/eel'], ['mob_skeleton', 'mobs/skeleton'], ['mob_gargoyle', 'mobs/gargoyle'], ['mob_dog', 'mobs/dog'], ['mob_sheep', 'mobs/sheep'], ['mob_ram', 'mobs/ram'], ['mob_chicken', 'mobs/chicken'], ['boss_king', 'boss/king'], ['boss_mknight', 'boss/mknight'], ['boss_mknight_walk', 'boss/mknight_walk'], ['boss_mknight_run', 'boss/mknight_run'], ['boss_iknight', 'boss/iknight'], ['boss_owl', 'boss/owl']];
 // icônes d'objets PixelLab (assets/items/<id>.png, recadrées)
 const ITEM_ICONS = ['appat', 'bigkey', 'bottes', 'bouclier', 'bourse', 'bourse_geante', 'bouteille', 'branche', 'canne', 'carquois', 'cle', 'epee_bois', 'epee_fer', 'frisbee', 'grande_bourse', 'grappin', 'harpe', 'lance_pierre', 'palmes', 'petards', 'sacoche_voyage', 'cailloux', 'cle_tour', 'coeur', 'coupe', 'ecu1', 'ecu20', 'ecu5', 'feuille', 'fragment', 'grimoire', 'huile', 'lettre', 'petards5', 'seal', 'troc_boussole', 'troc_carte_marine', 'troc_laine', 'troc_longue_vue', 'troc_manche', 'troc_oeuf', 'troc_pioche', 'acier_gnome', 'cristal', 'ecaille', 'ecaille_reine', 'eclat_ombre', 'minerai', 'pierre_lune', 'plume', 'plume_duc', 'poisson_dore', 'poisson_grand', 'poisson_petit', 'poudre', 'quart_coeur', 'champignons', 'elixir', 'herbe_rare', 'herbe', 'sirop', 'soupe', 'soupe_jardin', 'soupe_pecheur', 'bouillon', 'soupe_doree', 'veloute', 'soupe_berger', 'grand_coffre', 'grand_coffre_open', 'souv_ballon', 'souv_photo', 'souv_smartphone', 'souv_lampe', 'souv_casque', 'souv_rubik', 'souv_switch'];
 // cueillettes : 8 vues PixelLab, une tirée au hasard par plant pour varier
@@ -88,6 +88,7 @@ function loadAssets() {
   for (const k of ITEM_ICONS) jobs.push(loadImage('item_' + k, `assets/items/${k}.png?v=${VERSION}`));
   for (const k of ITEM_VARIANTS) for (let v = 0; v < 8; v++) jobs.push(loadImage(`item_${k}_v${v}`, `assets/items/${k}_v${v}.png?v=${VERSION}`));
   for (const k of PL_KEYS) jobs.push(loadImage('pl_' + k, `assets/npc/pl/${k}.png?v=${VERSION}`));
+  for (const c of ['orange', 'turquoise', 'silver', 'blue', 'gold']) jobs.push(loadImage('seal_' + c, `assets/items/seal_${c}.png?v=${VERSION}`)); // sceaux de l'aube
   for (const k of PL_WALK) jobs.push(loadImage('plw_' + k, `assets/npc/pl/${k}_walk.png?v=${VERSION}`)); // marche en 8 directions
   for (const k of NPC_SPRITES) jobs.push(loadImage('npc_' + k, `assets/npc/${k}.png?v=${VERSION}`));
   for (const k of SWIMMERS) for (const i of [0, 1]) jobs.push(loadImage('swim_' + k + i, `assets/swim/${k}${i}.png?v=${VERSION}`));

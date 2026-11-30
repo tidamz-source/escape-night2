@@ -26,6 +26,8 @@ function drawPalmesIcon(x, y, s = 1) {
   }, 1);
 }
 function drawSealIcon(x, y, s = 1, c = '#c3b3ff') {
+  const im = IMG['seal_' + ({ '#ff7a5a': 'orange', '#8ff3ea': 'turquoise', '#c8ccd8': 'silver', '#6ac0ff': 'blue' }[c] || 'gold')]; // sceaux PixelLab
+  if (im) { const w = 16 * s; ctx.drawImage(im, Math.round(x - w / 2), Math.round(y - w / 2), w, w); return; }
   hi(x, y, false, () => { const u = 2 * s; D(-4 * u, -4 * u, 8 * u, 8 * u, '#3a2a6a'); D(-3 * u, -3 * u, 6 * u, 6 * u, c); D(-1 * u, -5 * u, 2 * u, 10 * u, c); D(-5 * u, -1 * u, 10 * u, 2 * u, c); D(-1 * u, -1 * u, 2 * u, 2 * u, '#fff'); }, 1);
 }
 

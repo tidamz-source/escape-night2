@@ -3,7 +3,7 @@
 
 // Papa, dessiné depuis les planches d'Escape Night (9 images par direction : 0 = immobile, 1 à 8 = marche)
 function drawPapa(x, y, dir, moving, t, o = {}) {
-  if (IMG.pl_papa && !o.tint) { drawPL('papa', x, y - (moving ? Math.abs(Math.sin(t * 10)) : 0), { down: 0, right: 2, up: 4, left: 6 }[dir] || 0, t, o.alpha != null ? o.alpha : 1); return; } // sprite PixelLab
+  if (IMG.pl_papa && !o.tint) { const di = { down: 0, right: 2, up: 4, left: 6 }[dir] || 0; if (moving && IMG.plw_papa) drawPL('papa', x, y, di, t, o.alpha != null ? o.alpha : 1, 1, true); else drawPL('papa', x, y, di, t, o.alpha != null ? o.alpha : 1); return; } // marche PixelLab // sprite PixelLab
   const im = IMG['npc_papa_' + dir]; if (!im) { R(x - 6, y - 40, 12, 40, '#4a6a9a'); return; }
   const fw = im.width / 9, fh = im.height, f = moving ? 1 + Math.floor(t * 10) % 8 : 0, s = o.s || 0.5, w = fw * s, h = fh * s;
   ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
@@ -73,7 +73,10 @@ class MidnightKnight extends Enemy {
     if (this.state === 'dying' && Math.floor(this.t * 16) % 2) return;
     ell(this.x, this.y, 9, 3, 'rgba(0,0,0,.4)');
     const moving = this.state === 'walk' || this.state === 'charge', wob = this.state === 'aim' ? Math.sin(this.t * 50) : 0;
-    if (IMG.boss_mknight) { const P = G.player, di = this.state === 'charge' ? plDir(Math.cos(this.ca), Math.sin(this.ca)) : plDir(P.x - this.x, P.y - this.y); drawCell('boss_mknight', di, 0, 96, 96, this.x + wob, this.y - (moving ? Math.abs(Math.sin(this.t * 8)) : 0), 0.55, { foot: 2, flash: this.flash > 0 }); }
+    if (IMG.boss_mknight) { const P = G.player, di = this.state === 'charge' ? plDir(Math.cos(this.ca), Math.sin(this.ca)) : plDir(P.x - this.x, P.y - this.y); const fl = this.flash > 0; // planches PixelLab : marche, charge à l'épaule, pose de visée
+      if (this.state === 'walk' && IMG.boss_mknight_walk) drawCell('boss_mknight_walk', di, Math.floor(this.t * 10) % 8, 128, 128, this.x, this.y, 0.55, { foot: 'auto', flash: fl });
+      else if (this.state === 'charge' && IMG.boss_mknight_run) drawCell('boss_mknight_run', di, Math.floor(this.t * 16) % 8, 136, 136, this.x, this.y, 0.55, { foot: 'auto', flash: fl });
+      else drawCell('boss_mknight', di, this.state === 'aim' && IMG.boss_mknight.height > 96 ? 1 : 0, 96, 96, this.x + wob, this.y, 0.55, { foot: 'auto', flash: fl }); }
     else { drawPapa(this.x + wob, this.y, this.dir, moving, this.t * (this.state === 'charge' ? 2 : 1), { tint: this.flash > 0 ? '#ffffff' : '#2a1a5a' });
     // heaume et cape de minuit
     hi(this.x + wob, this.y, false, () => { D(-14, -96, 28, 18, '#1a1030'); D(-14, -96, 28, 3, '#4a3a7a'); D(-10, -86, 20, 3, '#c3b3ff'); D(-2, -104, 4, 8, '#c3b3ff'); D(-18, -78, 36, 6, '#2a1d4a'); }); }
