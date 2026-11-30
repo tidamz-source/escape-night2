@@ -27,6 +27,7 @@ PWA jouable en paysage sur mobile, ordinateur et manette.
 - **Donjon 6, le Château de Minuit** (défilé au sud-ouest du lac, éboulement à faire sauter) : 4 × 3 salles, horloges qui figent la salle, une aile par outil pour les cinq sceaux, le Chevalier Minuit (Papa ensorcelé), le Roi Minuit en 3 phases, le lever du soleil, le retour au camping et le générique.
 
 ## Version 8 : la grande mise à jour
+- **8.33.0** : les Dunes refaites dans l'Atelier Carte (nouveau fond, ramené à l'échelle du héros : 43 × 24 cases) : sorties Lac / Côte, oasis et son îlot (coffre, poteaux du grappin), rochers des dunes.
 - **8.32.2** : Lac : éboulement refait avec 3 gros rochers (sans interstice où se faufiler).
 - **8.32.1** : Prés du Lac à la bonne échelle (40 × 32 cases au lieu de 72 × 58) : le héros n'y paraît plus minuscule.
 - **8.32.0** : les Prés du Lac peints (fond 72 × 58), ajoutés à l'Atelier Carte : collisions relevées sur le fond, sorties village / lac, bassin du concours de pêche avec son îlot (coffre, poteaux du grappin), Hugo le passeur au bord de l'eau.

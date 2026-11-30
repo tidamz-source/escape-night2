@@ -1039,5 +1039,57 @@
    ]
   ],
   "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/roche_dune.png",
+  "nom": "roche_dune",
+  "cat": "Bâtiments",
+  "s": 0.5,
+  "base": 136,
+  "poly": [
+   [
+    34,
+    100
+   ],
+   [
+    121,
+    100
+   ],
+   [
+    121,
+    140
+   ],
+   [
+    34,
+    140
+   ]
+  ],
+  "fade": false
+ },
+ {
+  "src": "assets/cartes/objets/rocher_dune2.png",
+  "nom": "rocher_dune2",
+  "cat": "Bâtiments",
+  "s": 0.5,
+  "base": 119,
+  "poly": [
+   [
+    38,
+    86
+   ],
+   [
+    133,
+    86
+   ],
+   [
+    133,
+    123
+   ],
+   [
+    38,
+    123
+   ]
+  ],
+  "fade": false
  }
 ]

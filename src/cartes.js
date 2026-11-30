@@ -252,6 +252,7 @@ function carteArea(C, old) {
 function carteRecale(A, C) {
   if (C.id === 'lac') carteRecaleLac(A, C);
   if (C.id === 'pres') carteRecalePres(A, C);
+  if (C.id === 'dunes') carteRecaleDunes(A, C);
   const signs = (C.objets || []).filter(o => /pancarte|panneau|sign/i.test(o.src) && !o.texte), told = (C.objets || []).filter(o => o.texte);
   if ((C.objets || []).some(o => o.lumiere)) A.ents = A.ents.filter(e => !(typeof LightSpot !== 'undefined' && e instanceof LightSpot)); // les lanternes posées remplacent les lumières invisibles de l'ancienne carte
   for (const e of A.ents) {
@@ -295,6 +296,20 @@ function carteRecalePres(A, C) {
   }
   A.ents = keep;
   A.ents.push(new Post(386, 284), new Post(466, 284)); // le grappin : de la berge à l'îlot (et retour)
+}
+// les Dunes refaites dans l'atelier : l'oasis et son îlot (coffre, poteaux du grappin)
+function carteRecaleDunes(A, C) {
+  const keep = [];
+  for (const e of A.ents) {
+    if (e instanceof Post) continue;
+    if (e instanceof Decor && e.kind === 'palm') continue; // pas de palmiers sur ce fond
+    if (e instanceof Chest && e.flag === 'hp_ilot_dunes') { e.x = 552; e.y = 302; }
+    else if (typeof LostFirefly !== 'undefined' && e instanceof LostFirefly && e.id === 'f_i2') { e.x = 540; e.y = 318; }
+    else if (!e.ghost && !e.isHouse && !(e instanceof CarteObj)) { const [x, y] = carteFree(A, e.x, e.y); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
+    keep.push(e);
+  }
+  A.ents = keep;
+  A.ents.push(new Post(456, 302), new Post(522, 302)); // le grappin : de la rive ouest à l'îlot (et retour)
 }
 // le Lac refait dans l'atelier : les énigmes de l'ancienne carte (grappin, éboulement) suivent le nouveau décor
 function carteRecaleLac(A, C) {
