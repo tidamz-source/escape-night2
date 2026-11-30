@@ -315,7 +315,7 @@ function carteRecaleLac(A, C) {
   }
   A.ents = keep;
   A.ents.push(new Post(36 * TS + 8, 10 * TS + 4), new Post(36 * TS + 8, 17 * TS + 4));                     // le grappin pour passer la rivière
-  if ((C.eboulement || []).length) C.eboulement.forEach((o, i) => A.ents.push(Object.assign(new Rubble(o.x + o.w * o.s / 2, o.base, 'rubble' + (i + 1)), { o }))); // l'éboulement posé dans l'atelier
+  if ((C.eboulement || []).length) C.eboulement.forEach((o, i) => A.ents.push(Object.assign(new Rubble(o.x + o.w * o.s / 2, o.base, 'rubble' + (i + 1)), { o }, o.poly && o.poly.length > 2 ? { w: Math.max(...o.poly.map(p => p[0])) - Math.min(...o.poly.map(p => p[0])) + 4, h: o.base - Math.min(...o.poly.map(p => p[1])) + 2 } : {}))); // l'éboulement posé dans l'atelier
   else A.ents.push(new Rubble(2 * TS + 8, 28 * TS + 12, 'rubble1'), new Rubble(2 * TS + 8, 29 * TS + 12, 'rubble2')); // l'éboulement du défilé, vers les Terres de Minuit
   A.update = function (G) {
     const P = G.player;
