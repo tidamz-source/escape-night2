@@ -287,14 +287,14 @@ function carteRecalePres(A, C) {
   const keep = [];
   for (const e of A.ents) {
     if (e instanceof Post) continue;
-    if (e instanceof Chest && e.flag === 'hp_ilot_pres') { e.x = 848; e.y = 500; }
-    else if (typeof LostFirefly !== 'undefined' && e instanceof LostFirefly && e.id === 'f_i1') { e.x = 856; e.y = 532; }
-    else if (e instanceof NPC && e.o && e.o.look === 'hugo') { e.x = 632; e.y = 492; }
+    if (e instanceof Chest && e.flag === 'hp_ilot_pres') { e.x = 488; e.y = 284; }
+    else if (typeof LostFirefly !== 'undefined' && e instanceof LostFirefly && e.id === 'f_i1') { e.x = 476; e.y = 298; }
+    else if (e instanceof NPC && e.o && e.o.look === 'hugo') { e.x = 351; e.y = 274; }
     else if (!e.ghost && !e.isHouse && !(e instanceof CarteObj)) { const [x, y] = carteFree(A, e.x, e.y); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
     keep.push(e);
   }
   A.ents = keep;
-  A.ents.push(new Post(694, 508), new Post(822, 508)); // le grappin : de la berge à l'îlot (et retour)
+  A.ents.push(new Post(386, 284), new Post(466, 284)); // le grappin : de la berge à l'îlot (et retour)
 }
 // le Lac refait dans l'atelier : les énigmes de l'ancienne carte (grappin, éboulement) suivent le nouveau décor
 function carteRecaleLac(A, C) {
