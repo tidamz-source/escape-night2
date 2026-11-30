@@ -147,7 +147,7 @@ Object.assign(INTERIORS, {
     },
     build(put, at, A) { put('rockets', 4, 4); put('rockets', 14, 4); put('barrel', 2, 8); put('table', 9, 5.6); npc(A, 9, 7, { look: 'artificiere', quest: 'feux' }); shopRow(A, 'artifices', 13, 8.4, 3); } },
   // (le gardien du phare n'a plus de maison : il vit au rez-de-chaussée du phare, voir buildPhareFloor)
-  ermite: { name: 'La cabane de l\'ermite', w: 12, h: 9, dark: 0.35, build(put, at, A) { put('cauldron', 3, 4.6); put('books', 9, 4); put('bed', 9.5, 7.6, { blanket: '#4a3a5a' }); npc(A, 6, 6, { look: 'ermite', quest: 'ombres' }); } },
+  ermite: { name: 'La cabane de l\'ermite', w: 12, h: 9, dark: 0.35, build(put, at, A) { put('cauldron', 3, 4.6); put('books', 9, 4); put('bed', 9.5, 7.6, { blanket: '#4a3a5a' }); npc(A, 6, 6, { look: 'ermite', quest: 'ombres', when: '!ermiteMoved' }); /* parti s'installer au village après les lettres */ } },
 });
 // le pêcheur reçoit aussi la lettre du gnome
 function pecheurTalk(G) {
