@@ -27,6 +27,7 @@ PWA jouable en paysage sur mobile, ordinateur et manette.
 - **Donjon 6, le Château de Minuit** (défilé au sud-ouest du lac, éboulement à faire sauter) : 4 × 3 salles, horloges qui figent la salle, une aile par outil pour les cinq sceaux, le Chevalier Minuit (Papa ensorcelé), le Roi Minuit en 3 phases, le lever du soleil, le retour au camping et le générique.
 
 ## Version 8 : la grande mise à jour
+- **8.32.0** : les Prés du Lac peints (fond 72 × 58), ajoutés à l'Atelier Carte : collisions relevées sur le fond, sorties village / lac, bassin du concours de pêche avec son îlot (coffre, poteaux du grappin), Hugo le passeur au bord de l'eau.
 - **8.31.1** : Lac : les gros rochers posés dans l'atelier au défilé ouest deviennent l'éboulement à faire sauter (route des Terres de Minuit ouverte quand ils ont tous sauté).
 - **8.31.0** : le Lac refait dans l'Atelier Carte (nouveau fond 72 × 58, temple sur l'îlot, cabane du pêcheur) : sorties vers les Prés, la Lande et les Dunes, porte du temple, poteaux du grappin sur la rivière, éboulement du défilé ouest ; les portes d'atelier vers un donjon deviennent des entrées de donjon.
 - **8.30.1** : Bourg-Luciole : la porte du bas de la tour-horloge mène à l'atelier d'Anselme (fermée tant qu'on n'a pas sa clé).

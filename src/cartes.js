@@ -251,6 +251,7 @@ function carteArea(C, old) {
 // les éléments que la zone posait pour l'ancienne carte peinte : on les accorde au nouveau décor
 function carteRecale(A, C) {
   if (C.id === 'lac') carteRecaleLac(A, C);
+  if (C.id === 'pres') carteRecalePres(A, C);
   const signs = (C.objets || []).filter(o => /pancarte|panneau|sign/i.test(o.src) && !o.texte), told = (C.objets || []).filter(o => o.texte);
   if ((C.objets || []).some(o => o.lumiere)) A.ents = A.ents.filter(e => !(typeof LightSpot !== 'undefined' && e instanceof LightSpot)); // les lanternes posées remplacent les lumières invisibles de l'ancienne carte
   for (const e of A.ents) {
@@ -273,6 +274,28 @@ const CARTE_DONJONS = { cave: 'G', bois: 'H', mines: 'J', temple: 'M', tower: 'N
 // portes de l'atelier dont l'ouverture dépend de la partie
 const CARTE_LOCKS = { horloge: () => SAVE.cleTour ? null : 'La porte de la tour-horloge est fermée à clé. Anselme, l\'ancien horloger, avait la clé.' };
 let PHARE_SORTIE = null;
+// déplace sur la case libre la plus proche (herbe ou chemin) ce qui se retrouve dans l'eau ou les arbres du nouveau décor
+function carteFree(A, x, y) {
+  const bad = t => !t || SOLID.has(t) || t === '~' || /[0-9A-Z]/.test(t);
+  if (!bad(A.tile(Math.floor(x / TS), Math.floor(y / TS)))) return [x, y];
+  const tx0 = Math.floor(x / TS), ty0 = Math.floor(y / TS);
+  for (let r = 1; r < 16; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; if (!bad(A.tile(tx0 + dx, ty0 + dy))) return [(tx0 + dx) * TS + 8, (ty0 + dy) * TS + 12]; }
+  return [x, y];
+}
+// les Prés du Lac peints : le bassin du concours de pêche, son îlot (coffre, poteau du grappin) et le passeur
+function carteRecalePres(A, C) {
+  const keep = [];
+  for (const e of A.ents) {
+    if (e instanceof Post) continue;
+    if (e instanceof Chest && e.flag === 'hp_ilot_pres') { e.x = 848; e.y = 500; }
+    else if (typeof LostFirefly !== 'undefined' && e instanceof LostFirefly && e.id === 'f_i1') { e.x = 856; e.y = 532; }
+    else if (e instanceof NPC && e.o && e.o.look === 'hugo') { e.x = 632; e.y = 492; }
+    else if (!e.ghost && !e.isHouse && !(e instanceof CarteObj)) { const [x, y] = carteFree(A, e.x, e.y); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
+    keep.push(e);
+  }
+  A.ents = keep;
+  A.ents.push(new Post(694, 508), new Post(822, 508)); // le grappin : de la berge à l'îlot (et retour)
+}
 // le Lac refait dans l'atelier : les énigmes de l'ancienne carte (grappin, éboulement) suivent le nouveau décor
 function carteRecaleLac(A, C) {
   const solid = (x, y) => { const t = A.tile(Math.floor(x / TS), Math.floor(y / TS)); return SOLID.has(t) || t === '~'; };
