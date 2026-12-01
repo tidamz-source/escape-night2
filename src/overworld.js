@@ -168,7 +168,7 @@ class ClockTower {
       for (let i = 0; i < 12; i++) { const b = i / 12 * Math.PI * 2; D(Math.round(cx + Math.sin(b) * 25) - 2, Math.round(cy - Math.cos(b) * 25) - 2, 4, 4, '#5a4a6a'); }
       // les six lanternes d'aube autour du cadran
       for (let i = 0; i < 6; i++) {
-        const b = -Math.PI * 0.85 + i * (Math.PI * 1.7 / 5), lx = Math.round(cx + Math.cos(b) * 50), ly = Math.round(cy + Math.sin(b) * 50) + 18, on = i < n;
+        const b = -Math.PI * 0.85 + i * (Math.PI * 1.7 / 5), lx = Math.round(cx + Math.cos(b) * 50), ly = Math.round(cy + Math.sin(b) * 50) + (this.dial ? 4 : 18), on = i < n; // tour de l'atelier : couronne recentrée sur le cadran
         D(lx - 6, ly - 8, 12, 14, '#3a3d48'); D(lx - 4, ly - 6, 8, 10, on ? (Math.sin(this.t * 4 + i) > 0 ? '#ffe27a' : '#ffcf3a') : '#1a1428'); D(lx - 2, ly - 12, 4, 4, '#3a3d48');
       }
       const a1 = (this.hand / 12) * Math.PI * 2;
