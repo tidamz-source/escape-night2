@@ -244,7 +244,9 @@ const UIMixin = {
     let tx = bx + 12;
     if (face || lumi) {
       R(bx + 6, by + 7, 50, 50, UIC.dark); R(bx + 7, by + 8, 48, 48, UIC.goldL); R(bx + 8, by + 9, 47, 47, UIC.goldD); R(bx + 8, by + 9, 46, 46, lumi ? '#1a2450' : '#e9d3a6');
-      if (face) drawFace(face, line.mood, bx + 12, by + 12, 1.5);
+      const fim = face && (IMG[`face_${face}_${line.mood}`] || IMG[`face_${face}_smile`]);
+      if (fim && fim.width >= 64) { smoothOn(); ctx.drawImage(fim, bx + 8, by + 9, 46, 46); smoothOff(); } // portraits illustrés : tout le cadre
+      else if (face) drawFace(face, line.mood, bx + 12, by + 12, 1.5);
       else { ctx.globalAlpha = 0.5; ell(bx + 31, by + 32, 14, 14, '#ffe27a'); ctx.globalAlpha = 1; drawLumi(bx + 31, by + 32 + Math.sin(this.t * 3), this.t); }
       tx = bx + 64;
     }
@@ -581,7 +583,7 @@ const UIMixin = {
     if (this.installHelp) { if (Input.anyPressed() || Input.pressed('b')) { this.installHelp = false; SFX.menu(); } return; }
     this.menuNav(items.length);
     const tp = Input.lastTap; if (tp && performance.now() - tp.time < 250 && tp.x > W - 70 && tp.y > H - 24) { Input.lastTap = null; Debug.tapVersion(); return; } // 5 tapes sur le numéro de version : menu debug
-    const ti = this.menuTap(items, 112); let go = Input.anyPressed(); if (ti >= 0) { this.menu = ti; go = true; }
+    const ti = this.menuTap(items, IMG.title_bg ? TITLE_MENU_Y : 112); let go = Input.anyPressed(); if (ti >= 0) { this.menu = ti; go = true; }
     if (go) {
       audioUnlock(); SFX.menu();
       if (items[this.menu].startsWith('Installer')) { PWA.install().then(ok => { if (!ok) this.installHelp = true; }); return; }
@@ -602,11 +604,11 @@ const UIMixin = {
     wtext('Sacha, invincible · rien n\'est sauvegardé', W / 2, 29, { size: 7, align: 'center', color: '#d9bf8c' });
     this.drawMenu(Debug.items(), W / 2, 44);
   },
-  drawTitle() {
+  drawTitle() { // (TITLE_MENU_Y : hauteur du menu sur l'image d'accueil)
     if (IMG.title_bg) { // écran d'accueil illustré (assets/ui/title.jpg) : logo, enfants et royaume y sont déjà
       const im = IMG.title_bg, k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k;
       smoothOn(); ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); smoothOff();
-      this.drawMenu(this.titleItems(), W / 2, 112);
+      this.drawMenu(this.titleItems(), W / 2, TITLE_MENU_Y); // sous la vallée, au-dessus des têtes des enfants
       if (this.installHelp) this.drawInstallHelp();
       text(VERSION, W - 6, H - 11, { size: 7, align: 'right', color: '#9aa0c0', shadowColor: UIC.dark });
       text(Input.gamepadName ? 'Manette prête' : 'Manette · clavier · tactile', 6, H - 11, { size: 7, color: '#9aa0c0', shadowColor: UIC.dark });

@@ -1,6 +1,6 @@
 'use strict';
 // ---------- constantes ----------
-const VERSION = 'v8.35.0';
+const VERSION = 'v8.35.1';
 const W = 480, H = 270, SC = 2, TS = 16;
 const CHAR_SC = 0.75; // personnages (héros, PNJ, monstres) : 1 pixel d'image = 1,5 pixel d'écran (150 %)
 const cv = document.getElementById('c');
@@ -77,6 +77,7 @@ function loadImage(key, src) {
   return new Promise(r => { const i = new Image(); i.onload = () => { IMG[key] = i; r(); }; i.onerror = () => { console.warn('image manquante', src); r(); }; i.src = src; });
 }
 const LOAD = { n: 0, done: 0 };
+const TITLE_MENU_Y = 146; // menu de l'écran d'accueil illustré
 function loadAssets() {
   const jobs = PROPS.map(k => loadImage(k, `assets/props/${k}.png?v=${VERSION}`));
   for (const h of HERO_SHEETS) {
