@@ -27,6 +27,7 @@ PWA jouable en paysage sur mobile, ordinateur et manette.
 - **Donjon 6, le Château de Minuit** (défilé au sud-ouest du lac, éboulement à faire sauter) : 4 × 3 salles, horloges qui figent la salle, une aile par outil pour les cinq sceaux, le Chevalier Minuit (Papa ensorcelé), le Roi Minuit en 3 phases, le lever du soleil, le retour au camping et le générique.
 
 ## Version 8 : la grande mise à jour
+- **8.35.5** : l'onde de lumière et les rayons de la tour-horloge partent de nouveau du cadran (Bourg-Luciole refait dans l'atelier).
 - **8.35.4** : menu de l'écran d'accueil descendu d'un bouton.
 - **8.35.2** : menu de l'écran d'accueil remonté (entre les horloges et les enfants).
 - **8.35.1** : nouveaux portraits illustrés dans les dialogues (Sacha, Cam, Rox, Papa, Amandine, Claudine), qui remplissent le cadre ; menu de l'écran d'accueil descendu sous la vallée.

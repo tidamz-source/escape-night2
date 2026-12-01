@@ -177,10 +177,10 @@ class ClockTower {
       D(cx - 4, cy - 4, 8, 8, '#c8a040');
     });
     if (this.glow > 0) { // onde de lumière qui part du cadran, et rayons
-      const k = 1.2 - this.glow, cy = this.y - 80;
-      ctx.globalAlpha = Math.min(0.25, this.glow * 0.3); ell(this.x, cy, 30, 30, '#fff2c0');
-      ctx.globalAlpha = Math.min(0.8, this.glow); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(this.x, cy, 20 + k * 160, 0, Math.PI * 2); ctx.stroke();
-      ctx.lineWidth = 1; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + this.t * 0.4, r0 = 26, r1 = 26 + this.glow * 60; ctx.beginPath(); ctx.moveTo(this.x + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(this.x + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.stroke(); }
+      const k = 1.2 - this.glow, cx = this.x + (this.dial ? this.dial[0] / 2 : 0), cy = this.y + (this.dial ? this.dial[1] / 2 : this.painted ? -81 : -80); // centrée sur le cadran
+      ctx.globalAlpha = Math.min(0.25, this.glow * 0.3); ell(cx, cy, 30, 30, '#fff2c0');
+      ctx.globalAlpha = Math.min(0.8, this.glow); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 20 + k * 160, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 1; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + this.t * 0.4, r0 = 26, r1 = 26 + this.glow * 60; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.stroke(); }
       ctx.globalAlpha = 1;
     }
   }
