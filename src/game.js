@@ -540,17 +540,33 @@ function frame(now) {
   if (G.state !== 'boot') { G.update(dt); G.draw(); }
   requestAnimationFrame(frame);
 }
+// écran de chargement : l'image d'accueil et une barre qui avance d'un seul tenant
+function drawLoading() {
+  resetT(); R(0, 0, W, H, PAL.ink);
+  const im = IMG.title_bg;
+  if (im) { const k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k; smoothOn(); ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); smoothOff(); R(0, 0, W, H, 'rgba(7,13,31,.35)'); }
+  const p = LOAD.n ? LOAD.done / LOAD.n : 0, bw = 200, bx = (W - bw) / 2, by = H - 34;
+  R(bx - 2, by - 2, bw + 4, 10, 'rgba(10,14,30,.85)'); R(bx, by, bw, 6, '#2a2a4a'); R(bx, by, Math.round(bw * p), 6, '#ffcf7a'); R(bx, by, Math.round(bw * p), 2, '#fff0c0');
+  text(`Chargement… ${Math.round(p * 100)} %`, W / 2, by - 14, { align: 'center', size: 8, color: '#ffe8b8', shadowColor: '#070d1f' });
+}
 (async function boot() {
-  resetT(); R(0, 0, W, H, PAL.ink); text('Chargement…', W / 2, H / 2 - 4, { align: 'center', color: PAL.glow });
+  resetT(); R(0, 0, W, H, PAL.ink);
+  await loadImage('title_bg', `assets/ui/title.jpg?v=${VERSION}`); // l'image d'accueil d'abord : elle sert de fond au chargement
   try { await Promise.all([document.fonts.load(`10px ${FONT}`), document.fonts.load(`10px ${FONT_T}`), document.fonts.load(`24px ${FONT_G}`)]); } catch (_) {}
+  let live = true; (function loop() { if (!live) return; drawLoading(); requestAnimationFrame(loop); })();
   await loadAssets();
+  LOAD.done = LOAD.n; drawLoading(); live = false;
   G.init();
   requestAnimationFrame(frame);
 })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // dès qu'une nouvelle version prend la main, on recharge la page une fois
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  // le jeu est servi « réseau d'abord » : la page tourne déjà avec la dernière version, on ne recharge (deuxième chargement) que si elle est réellement périmée
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    fetch('sw.js', { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/VERSION = '([^']+)'/); if (m && m[1] !== VERSION && !reloaded) { reloaded = true; location.reload(); } }).catch(() => {});
+  });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     reg.update().catch(() => {});
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });

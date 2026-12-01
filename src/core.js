@@ -1,6 +1,6 @@
 'use strict';
 // ---------- constantes ----------
-const VERSION = 'v8.34.2';
+const VERSION = 'v8.35.0';
 const W = 480, H = 270, SC = 2, TS = 16;
 const CHAR_SC = 0.75; // personnages (héros, PNJ, monstres) : 1 pixel d'image = 1,5 pixel d'écran (150 %)
 const cv = document.getElementById('c');
@@ -76,6 +76,7 @@ const WANG_FILES = { royaume: 'royaume_paves' };
 function loadImage(key, src) {
   return new Promise(r => { const i = new Image(); i.onload = () => { IMG[key] = i; r(); }; i.onerror = () => { console.warn('image manquante', src); r(); }; i.src = src; });
 }
+const LOAD = { n: 0, done: 0 };
 function loadAssets() {
   const jobs = PROPS.map(k => loadImage(k, `assets/props/${k}.png?v=${VERSION}`));
   for (const h of HERO_SHEETS) {
@@ -99,6 +100,7 @@ function loadAssets() {
   jobs.push(loadData());
   if (typeof loadCartes === 'function') jobs.push(loadCartes());
   if (typeof loadDonjons === 'function') jobs.push(loadDonjons(), loadDonjonPieces()); // donjons retouchés (tools/donjons) // cartes composées (tools/carte)
+  LOAD.n = jobs.length; LOAD.done = 0; for (const j of jobs) j.then(() => { LOAD.done++; }, () => { LOAD.done++; }); // barre de chargement
   return Promise.all(jobs).then(() => { if (IMG.deco_lamp) IMG.lamp = IMG.deco_lamp; }); // réverbère PixelLab du camping
 }
 

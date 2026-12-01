@@ -603,6 +603,15 @@ const UIMixin = {
     this.drawMenu(Debug.items(), W / 2, 44);
   },
   drawTitle() {
+    if (IMG.title_bg) { // écran d'accueil illustré (assets/ui/title.jpg) : logo, enfants et royaume y sont déjà
+      const im = IMG.title_bg, k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k;
+      smoothOn(); ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); smoothOff();
+      this.drawMenu(this.titleItems(), W / 2, 112);
+      if (this.installHelp) this.drawInstallHelp();
+      text(VERSION, W - 6, H - 11, { size: 7, align: 'right', color: '#9aa0c0', shadowColor: UIC.dark });
+      text(Input.gamepadName ? 'Manette prête' : 'Manette · clavier · tactile', 6, H - 11, { size: 7, color: '#9aa0c0', shadowColor: UIC.dark });
+      return;
+    }
     this.drawTitleBackdrop(true);
     const pines = IMG.pine1, r = seeded(9);
     if (pines) for (let row = 0; row < 3; row++) {

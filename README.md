@@ -27,6 +27,7 @@ PWA jouable en paysage sur mobile, ordinateur et manette.
 - **Donjon 6, le Château de Minuit** (défilé au sud-ouest du lac, éboulement à faire sauter) : 4 × 3 salles, horloges qui figent la salle, une aile par outil pour les cinq sceaux, le Chevalier Minuit (Papa ensorcelé), le Roi Minuit en 3 phases, le lever du soleil, le retour au camping et le générique.
 
 ## Version 8 : la grande mise à jour
+- **8.35.0** : nouvel écran d'accueil illustré ; chargement en une seule fois avec une barre de progression sur l'image d'accueil (plus de rechargement automatique quand la page tourne déjà la dernière version).
 - **8.34.2** : le bouclier en bois n'est plus dessiné sur la hanche du héros (il ressemblait à une sacoche) ; il protège toujours.
 - **8.34.1** : PixelLab : le gardien du phare et Hugo le passeur marchent en 8 directions.
 - **8.34.0** : PixelLab : Amandine et Papa marchent en 8 directions ; le Chevalier Minuit a sa marche, sa charge à l'épaule et sa pose de visée ; les 5 sceaux de l'aube ont leur image (orange, turquoise, argent, bleu, or). Outil tools/pixellab_import.py pour monter les planches.
