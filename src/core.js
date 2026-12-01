@@ -1,6 +1,6 @@
 'use strict';
 // ---------- constantes ----------
-const VERSION = 'v8.37.0';
+const VERSION = 'v8.38.0';
 const W = 480, H = 270, SC = 2, TS = 16;
 const CHAR_SC = 0.75; // personnages (héros, PNJ, monstres) : 1 pixel d'image = 1,5 pixel d'écran (150 %)
 const cv = document.getElementById('c');
@@ -113,7 +113,7 @@ function fit() {
 window.addEventListener('resize', fit); fit();
 
 // ---------- préférences (communes à toutes les sauvegardes) ----------
-const PREFS = { muted: false, music: 0.7, sfx: 1 };
+const PREFS = { muted: false, music: 0.3, sfx: 1 };
 try { Object.assign(PREFS, JSON.parse(localStorage.getItem('escape-night2-prefs')) || {}); } catch (_) {}
 if (PREFS.muted) { PREFS.music = 0; PREFS.sfx = 0; PREFS.muted = false; } // ancien interrupteur Son → deux volumes
 function savePrefs() { try { localStorage.setItem('escape-night2-prefs', JSON.stringify(PREFS)); } catch (_) {} }
@@ -246,9 +246,9 @@ for (const k of Object.keys(SFX)) {
 }
 
 // ---------- musique (assets/music/<clé>.mp3) : une boucle par région, fondus enchaînés ----------
-// zones extérieures → morceau ; phare* → Côte, intérieurs (in_*) → Place du Marché étouffée ; donjons : combats et délivrance
-const MUSIC_ZONE = { collines: 'bergers', route_nord: 'bergers', montagne: 'sommets', col: 'sommets', lac: 'cote', pres: 'cote', cote: 'cote', dunes: 'cote', grotte_mer: 'cote', terres: 'minuit', lande: 'minuit', sanctuaire: 'fees', royaume: 'marche' };
-const MUSIC_GAIN = { bergers: 0.89, boss: 0.8, cote: 1.08, delivrance: 0.99, fees: 0.86, garde: 0.94, marche: 0.93, minuit: 0.79, sceau: 0.77, sommets: 1.1, titre: 0.89 }; // tout ramené vers -16 LUFS
+// zones extérieures → morceau ; grottes secrètes → Grotte ; phare* → Côte, intérieurs (in_*) → Place du Marché étouffée ; donjons : combats et délivrance
+const MUSIC_ZONE = { collines: 'bergers', route_nord: 'bergers', montagne: 'sommets', col: 'sommets', lac: 'cote', pres: 'cote', cote: 'cote', dunes: 'cote', terres: 'minuit', lande: 'minuit', sanctuaire: 'fees', royaume: 'marche', camp: 'camp', foret: 'foret', oree: 'foret', grotte_mer: 'grotte', grotte_collines: 'grotte', grotte_montagne: 'grotte', grotte_col: 'grotte', grotte_lande: 'grotte' };
+const MUSIC_GAIN = { bergers: 0.89, boss: 0.8, cote: 1.08, delivrance: 0.99, fees: 0.86, garde: 0.94, marche: 0.93, minuit: 0.79, sceau: 0.77, sommets: 1.1, titre: 0.89, foret: 0.79, camp: 1.05, grotte: 1.19, donjon: 1.08 }; // tout ramené vers -16 LUFS
 const MINI_BOSSES = new Set(['BigWisp', 'BigBat', 'GiantCrab', 'BigGargoyle', 'BlackGuard', 'BigCrow', 'GiantRaccoon']);
 const Music = {
   cur: null, tracks: {}, over: null, out: null, lp: null, muffled: false, tick: 0,
@@ -289,7 +289,7 @@ const Music = {
       if (e.isBoss) { if (e.state === 'dying') return 'delivrance'; if (e.state !== 'sleep') return 'boss'; }
       else if (MINI_BOSSES.has(e.constructor.name) && (A.rooms || (P && dist(e.x, e.y, P.x, P.y) < 220))) return 'garde';
     }
-    if (A.rooms) return A.map && SAVE[A.map.bossFlag] ? 'delivrance' : null;
+    if (A.rooms) return A.map && SAVE[A.map.bossFlag] ? 'delivrance' : 'donjon';
     if (/^phare/.test(A.id)) return 'cote';
     if (/^in_/.test(A.id)) return 'marche';
     return MUSIC_ZONE[A.id] || null;

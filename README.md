@@ -27,7 +27,8 @@ PWA jouable en paysage sur mobile, ordinateur et manette.
 - **Donjon 6, le Château de Minuit** (défilé au sud-ouest du lac, éboulement à faire sauter) : 4 × 3 salles, horloges qui figent la salle, une aile par outil pour les cinq sceaux, le Chevalier Minuit (Papa ensorcelé), le Roi Minuit en 3 phases, le lever du soleil, le retour au camping et le générique.
 
 ## Version 8 : la grande mise à jour
-- **v8.37.0** : musiques 16 bits par région avec fondus enchaînés (Sentier des Bergers, Côte du Phare, Terres de Minuit, Sommets enneigés, Sanctuaire des fées, Place du Marché étouffée dans les maisons, écran titre), combats de boss et mini-boss, Délivrance après le boss, air du Sceau pendant les cérémonies de l'horloge ; Options : volumes Musique et Effets sonores.
+- **8.38.0** : musiques du camping (Feu de camp), de la Forêt et de l'Orée (Forêt enchantée), des grottes secrètes et de la grotte sous la mer (Grotte secrète), des donjons avant le boss (Couloirs du donjon) ; volume de la musique à 30 % par défaut.
+- **8.37.0** : musiques 16 bits par région avec fondus enchaînés (Sentier des Bergers, Côte du Phare, Terres de Minuit, Sommets enneigés, Sanctuaire des fées, Place du Marché étouffée dans les maisons, écran titre), combats de boss et mini-boss, Délivrance après le boss, air du Sceau pendant les cérémonies de l'horloge ; Options : volumes Musique et Effets sonores.
 - **8.36.0** : le phare peint en pxl (tools/donjon-peint/phare.px.js) : logis du gardien (lit, table, poêle, filets, bibliothèque), réserve d'huile, salle des cartes, atelier du mécanisme (engrenages, lentilles), clair de lune par les fenêtres ; le 5e étage devient la galerie extérieure, rambarde de cuivre au-dessus de la mer de nuit.
 - **8.35.6** : les lanternes d'aube de la tour-horloge remontées : la couronne est centrée sur le cadran.
 - **8.35.5** : l'onde de lumière et les rayons de la tour-horloge partent de nouveau du cadran (Bourg-Luciole refait dans l'atelier).
