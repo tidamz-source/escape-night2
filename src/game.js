@@ -177,7 +177,7 @@ const G = {
     if (!tower) return this.playReunion(n);
     tower.shown = from; tower.hand = from; this.camFocus = { x: tower.x, y: tower.y - 70 }; this.updateCam();
     const darkA = NIGHT, darkB = NIGHT; // la nuit ne s'éclaircit plus à chaque fragment
-    let chimed = false, lit = false;
+    let chimed = false, lit = false; Music.jingle('sceau', 24);
     this.cut = {
       t: 0,
       update: dt => {
@@ -199,7 +199,7 @@ const G = {
   // la porte aux cinq sceaux : chaque sceau vole jusqu'à sa serrure, la porte tremble puis s'ouvre dans un flot de lumière
   sealCeremony() {
     const gate = this.area.ents.find(e => e instanceof SealGate && e.room === this.room); if (!gate) return;
-    const P = this.player; let step = 0;
+    const P = this.player; let step = 0; Music.jingle('sceau', 16);
     this.cut = {
       t: 0,
       update: dt => {
@@ -292,7 +292,7 @@ const G = {
 
   // ---------- boucle ----------
   update(dt) {
-    this.t += dt;
+    this.t += dt; Music.update(this, dt);
     if (this.state === 'play' || this.state === 'fish') Effects.update(dt);
     // boss vaincus : bestiaire + matériau rare pour la forge (deux)
     if (this.area && this.state === 'play') for (const e of this.area.ents) {

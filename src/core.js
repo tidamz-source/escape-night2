@@ -1,6 +1,6 @@
 'use strict';
 // ---------- constantes ----------
-const VERSION = 'v8.36.0';
+const VERSION = 'v8.37.0';
 const W = 480, H = 270, SC = 2, TS = 16;
 const CHAR_SC = 0.75; // personnages (héros, PNJ, monstres) : 1 pixel d'image = 1,5 pixel d'écran (150 %)
 const cv = document.getElementById('c');
@@ -113,8 +113,9 @@ function fit() {
 window.addEventListener('resize', fit); fit();
 
 // ---------- préférences (communes à toutes les sauvegardes) ----------
-const PREFS = { muted: false };
+const PREFS = { muted: false, music: 0.7, sfx: 1 };
 try { Object.assign(PREFS, JSON.parse(localStorage.getItem('escape-night2-prefs')) || {}); } catch (_) {}
+if (PREFS.muted) { PREFS.music = 0; PREFS.sfx = 0; PREFS.muted = false; } // ancien interrupteur Son → deux volumes
 function savePrefs() { try { localStorage.setItem('escape-night2-prefs', JSON.stringify(PREFS)); } catch (_) {} }
 
 // ---------- installation PWA ----------
@@ -135,12 +136,12 @@ window.addEventListener('appinstalled', () => { try { localStorage.setItem('esca
 // ---------- audio (synthé) ----------
 let AC = null, MASTER = null;
 function audioUnlock() {
-  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); MASTER = AC.createGain(); MASTER.gain.value = 0.5; MASTER.connect(AC.destination); } catch (_) { return; } }
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); MASTER = AC.createGain(); MASTER.gain.value = 0.5 * PREFS.sfx; MASTER.connect(AC.destination); Music.init(); } catch (_) { return; } }
   if (AC.state === 'suspended') AC.resume();
   if (typeof sfxLoad === 'function') sfxLoad();
 }
 function tone(f, dur, o = {}) {
-  if (!AC || PREFS.muted) return;
+  if (!AC || !(PREFS.sfx > 0)) return;
   const t = AC.currentTime + (o.delay || 0), osc = AC.createOscillator(), g = AC.createGain();
   osc.type = o.type || 'square'; osc.frequency.setValueAtTime(f, t);
   if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
@@ -148,7 +149,7 @@ function tone(f, dur, o = {}) {
   osc.connect(g); g.connect(MASTER); osc.start(t); osc.stop(t + dur + 0.02);
 }
 function noise(dur, o = {}) {
-  if (!AC || PREFS.muted) return;
+  if (!AC || !(PREFS.sfx > 0)) return;
   const t = AC.currentTime + (o.delay || 0), n = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   const src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
@@ -238,8 +239,66 @@ for (const k of Object.keys(SFX)) {
   const synth = SFX[k];
   SFX[k] = function (...a) {
     const b = SFX_BUF[k];
-    if (!b || !AC || PREFS.muted) return synth.apply(this, a);
+    if (!b || !AC || !(PREFS.sfx > 0)) return synth.apply(this, a);
     const s = AC.createBufferSource(), g = AC.createGain();
     s.buffer = b; g.gain.value = SFX_VOL[k] ?? 0.55; s.connect(g); g.connect(MASTER); s.start();
   };
 }
+
+// ---------- musique (assets/music/<clé>.mp3) : une boucle par région, fondus enchaînés ----------
+// zones extérieures → morceau ; phare* → Côte, intérieurs (in_*) → Place du Marché étouffée ; donjons : combats et délivrance
+const MUSIC_ZONE = { collines: 'bergers', route_nord: 'bergers', montagne: 'sommets', col: 'sommets', lac: 'cote', pres: 'cote', cote: 'cote', dunes: 'cote', grotte_mer: 'cote', terres: 'minuit', lande: 'minuit', sanctuaire: 'fees', royaume: 'marche' };
+const MUSIC_GAIN = { bergers: 0.89, boss: 0.8, cote: 1.08, delivrance: 0.99, fees: 0.86, garde: 0.94, marche: 0.93, minuit: 0.79, sceau: 0.77, sommets: 1.1, titre: 0.89 }; // tout ramené vers -16 LUFS
+const MINI_BOSSES = new Set(['BigWisp', 'BigBat', 'GiantCrab', 'BigGargoyle', 'BlackGuard', 'BigCrow', 'GiantRaccoon']);
+const Music = {
+  cur: null, tracks: {}, over: null, out: null, lp: null, muffled: false, tick: 0,
+  init() {
+    if (this.out || !AC) return;
+    this.lp = AC.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 20000; this.lp.Q.value = 0.5;
+    this.out = AC.createGain(); this.out.gain.value = this.level(); this.lp.connect(this.out); this.out.connect(AC.destination);
+    document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });
+  },
+  level() { return 0.6 * (PREFS.music || 0); },
+  setVolumes() { if (MASTER) MASTER.gain.value = 0.5 * PREFS.sfx; if (this.out) this.out.gain.setTargetAtTime(this.level(), AC.currentTime, 0.05); },
+  track(k) {
+    if (this.tracks[k]) return this.tracks[k];
+    const a = new Audio('assets/music/' + k + '.mp3'); a.loop = k !== 'sceau'; a.preload = 'auto';
+    const g = AC.createGain(); g.gain.value = 0;
+    try { AC.createMediaElementSource(a).connect(g); } catch (_) {}
+    g.connect(this.lp);
+    return (this.tracks[k] = { a, g, left: 0 });
+  },
+  play(k, fade = 1.5) {
+    if (!this.out || k === this.cur) return;
+    const now = AC.currentTime, old = this.cur && this.tracks[this.cur];
+    if (old) { const o = old; o.g.gain.cancelScheduledValues(now); o.g.gain.setValueAtTime(o.g.gain.value, now); o.g.gain.linearRampToValueAtTime(0, now + fade); clearTimeout(o.stop); o.stop = setTimeout(() => { o.a.pause(); o.left = performance.now(); }, fade * 1000 + 80); }
+    this.cur = k; if (!k || !(PREFS.music > 0)) { this.cur = k && null; return; }
+    const t = this.track(k); clearTimeout(t.stop);
+    if (t.a.paused) { if (k === 'sceau' || performance.now() - t.left > 60000) t.a.currentTime = 0; t.a.play().catch(() => { if (this.cur === k) this.cur = null; }); } // on reprend où on en était si on revient vite
+    t.g.gain.cancelScheduledValues(now); t.g.gain.setValueAtTime(t.g.gain.value, now); t.g.gain.linearRampToValueAtTime(MUSIC_GAIN[k] || 1, now + fade);
+  },
+  // un air ponctuel (cérémonie) qui passe devant la musique de la région pendant `sec` secondes
+  jingle(k, sec) { this.over = { k, until: performance.now() + sec * 1000 }; this.cur === k && (this.cur = null); this.play(k, 0.6); },
+  want(G) {
+    if (this.over && performance.now() < this.over.until) return this.over.k;
+    this.over = null;
+    if (G.view !== 'world' || !G.area) return 'titre';
+    const A = G.area, P = G.player;
+    for (const e of A.ents) {
+      if (e.dead || (e.room != null && A.rooms && e.room !== G.room)) continue;
+      if (e.isBoss) { if (e.state === 'dying') return 'delivrance'; if (e.state !== 'sleep') return 'boss'; }
+      else if (MINI_BOSSES.has(e.constructor.name) && (A.rooms || (P && dist(e.x, e.y, P.x, P.y) < 220))) return 'garde';
+    }
+    if (A.rooms) return A.map && SAVE[A.map.bossFlag] ? 'delivrance' : null;
+    if (/^phare/.test(A.id)) return 'cote';
+    if (/^in_/.test(A.id)) return 'marche';
+    return MUSIC_ZONE[A.id] || null;
+  },
+  update(G, dt) {
+    if (!this.out || (this.tick -= dt) > 0) return; this.tick = 0.25;
+    const k = this.want(G);
+    if (k !== this.cur) this.play(k, k === 'boss' || k === 'garde' ? 0.6 : 1.5);
+    const m = !!(G.area && /^in_/.test(G.area.id) && G.view === 'world'); // à l'intérieur : la place du marché à travers les murs
+    if (m !== this.muffled) { this.muffled = m; this.lp.frequency.setTargetAtTime(m ? 1400 : 20000, AC.currentTime, 0.25); }
+  },
+};

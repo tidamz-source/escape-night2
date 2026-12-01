@@ -1,5 +1,5 @@
 // À chaque déploiement : changer VERSION ici, VERSION dans src/core.js et les ?v= dans index.html.
-const VERSION = 'v8.36.0';
+const VERSION = 'v8.37.0';
 const CACHE = 'escape-night2-' + VERSION;
 const PROPS = ['pine1', 'pine2', 'oak1', 'oak2', 'tent_r', 'tent_b', 'tent_y', 'campfire', 'campfire2', 'bush', 'log', 'rock', 'lamp', 'sign', 'fence', 'flowers', 'table'];
 const SCRIPTS = ['src/core.js', 'src/bus.js', 'src/input.js', 'src/systems/save.js', 'src/systems/heroes.js', 'src/systems/inventory.js', 'src/systems/wallet.js', 'src/systems/shop.js', 'src/systems/story.js', 'src/systems/loot.js', 'src/world.js', 'src/entities.js', 'src/objects.js', 'src/actors.js', 'src/interiors.js', 'src/bois.js', 'src/tools.js', 'src/mines.js', 'src/lac.js', 'src/temple.js', 'src/tower.js', 'src/castle.js', 'src/quests.js', 'src/rpg.js', 'src/dungeon.js', 'src/cave.js', 'src/maps.js', 'src/overworld.js', 'src/houses.js', 'src/areas.js', 'src/monde.js', 'src/quetes.js', 'src/cartes.js', 'src/ui.js', 'src/game.js'];
@@ -26,6 +26,7 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = e.request.url, mine = url.startsWith(self.location.origin);
+  if (url.includes("/assets/music/")) return; // musiques : flux direct (requêtes partielles), pas de cache
   if (!mine && !url.includes('fonts.g')) return;
   e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(res => {
     if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }
