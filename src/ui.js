@@ -1,5 +1,5 @@
 'use strict';
-const OPT_Y = 108; // menu Options de la pause (volumes)
+const OPT_Y = 100; // menu Options de la pause (volumes)
 // ---------- interface : HUD, dialogues, menus, boutique, écrans ----------
 
 // icônes d'objets (centrées sur x, y)
@@ -270,7 +270,8 @@ const UIMixin = {
   },
 
   drawMenu(items, x, y, sel = this.menu) {
-    const bw = Math.max(110, ...items.map(it => textW(it, 6.5 * UI_TXT, 't') + 24));
+    const bw = Math.max(110, ...items.map(it => textW(it, 6.5 * UI_TXT, 't') + 24)); this.menuBW = bw;
+    const hv = Input.hover; if (hv && Math.abs(hv.x - x) < bw / 2) { const i = Math.floor((hv.y - y + 2) / 16); if (i >= 0 && i < items.length) sel = i; } // doigt posé : le bouton visé s'allume
     items.forEach((it, i) => { woodBtn(Math.round(x - bw / 2), y + i * 16 - 2, bw, 13, it, i === sel); if (i === sel) swordCursor(Math.round(x - bw / 2) - 3, y + i * 16 + 4); });
   },
 
@@ -297,6 +298,16 @@ const UIMixin = {
   sacItems() { const L = Mats.owned().map(id => ({ id, n: Mats.n(id) })); const t = Troc.held(); if (t) L.push({ id: 'troc_' + t, troc: t }); return L; },
   tabLen(t) { return t === 0 ? this.invLayout().items.length : t === 1 ? this.sacItems().length : t === 2 ? Object.keys(SOUVENIRS).length : t === 3 ? BEASTS.length : 0; },
   tabCols(t) { return t === 2 ? 4 : 5; },
+  optRows() {
+    const pc = v => `${Math.round(v * 100)} %`, L = [
+      { k: 'music', vol: true, label: () => 'Musique   ' + pc(PREFS.music) },
+      { k: 'sfx', vol: true, label: () => 'Effets sonores   ' + pc(PREFS.sfx) },
+      { k: 'calm', label: () => 'Secousses et flashs : ' + (calmFx() ? 'réduits' : 'normaux') },
+    ];
+    if (canVibe()) L.push({ k: 'vibe', label: () => 'Vibrations : ' + (PREFS.vibe ? 'oui' : 'non') });
+    L.push({ k: 'quit', label: () => 'Sauvegarder et quitter' });
+    return L;
+  },
   updatePause() {
     if (Input.pressed('start') || Input.pressed('b')) { this.state = 'play'; SFX.menu(); return; }
     const tx = Input.lastTap; if (tx && tx.time > (this.pauseAt || 0) && performance.now() - tx.time < 250 && tx.x > W - 34 && tx.y < 32) { Input.lastTap = null; this.state = 'play'; SFX.menu(); return; }
@@ -305,7 +316,7 @@ const UIMixin = {
     const tap = Input.lastTap; Input.lastTap = null;
     if (tap && performance.now() - tap.time < 250 && tap.y < 26) { const t = Math.floor((tap.x - this.tabX(0)) / 62); if (t >= 0 && t < nT) { this.ptab = t; this.psel = 0; SFX.menu(); } return; }
     const tabBy = d => { this.ptab = (this.ptab + d + nT) % nT; this.psel = 0; this.menu = 0; SFX.menu(); };
-    if (!grid && !(this.ptab === 6 && this.menu < 2)) {
+    if (!grid && !(this.ptab === 6 && this.menu < this.optRows().length - 1)) {
       if (Input.pressed('right')) tabBy(1);
       if (Input.pressed('left')) tabBy(-1);
     }
@@ -337,13 +348,20 @@ const UIMixin = {
     } else if (this.ptab === 4) {
       const n = questLog().length; if (Input.pressed('down') && this.psel < n - 1) { this.psel++; SFX.menu(); } if (Input.pressed('up') && this.psel > 0) { this.psel--; SFX.menu(); }
     } else if (this.ptab === 6) {
-      this.menuNav(3);
-      // Musique / Effets : gauche-droite (ou toucher la moitié gauche / droite du bouton) règle par pas de 10 %
-      const vol = (key, d) => { PREFS[key] = clamp(Math.round((PREFS[key] + d) * 10) / 10, 0, 1); savePrefs(); Music.setVolumes(); SFX.menu(); };
-      const keyOf = ['music', 'sfx'];
-      if (this.menu < 2) { if (Input.pressed('right')) vol(keyOf[this.menu], 0.1); if (Input.pressed('left')) vol(keyOf[this.menu], -0.1); }
-      const t0 = Input.lastTap, ti = this.menuTap([0, 1, 2], OPT_Y); let go = Input.pressed('a') && this.menu === 2;
-      if (ti >= 0) { this.menu = ti; if (ti < 2) vol(keyOf[ti], t0.x < W / 2 ? -0.1 : 0.1); else go = true; }
+      Input.lastTap = tap; // relâché sur un bouton (lu plus haut pour les onglets)
+      const rows = this.optRows(), n = rows.length; this.menuNav(n); this.menu = Math.min(this.menu, n - 1);
+      // volumes : gauche-droite par pas de 10 %, ou le doigt glissé le long du bouton (la valeur suit le doigt)
+      const setVol = (key, v) => { v = clamp(Math.round(v * 10) / 10, 0, 1); if (v === PREFS[key]) return; PREFS[key] = v; savePrefs(); Music.setVolumes(); if (key === 'sfx') SFX.menu(); };
+      const atX = x => { const bw = this.menuBW || 150, x0 = W / 2 - bw / 2 + 10; return (x - x0) / (bw - 20); };
+      const flip = k => { PREFS[k] = k === 'calm' ? !calmFx() : !PREFS[k]; savePrefs(); SFX.menu(); if (k === 'vibe' && PREFS.vibe && canVibe()) try { navigator.vibrate(30); } catch (_) {} };
+      const r = rows[this.menu];
+      if (r.vol && Input.pressed('right')) setVol(r.k, PREFS[r.k] + 0.1);
+      if (r.vol && Input.pressed('left')) setVol(r.k, PREFS[r.k] - 0.1);
+      if (!r.vol && r.k !== 'quit' && (Input.pressed('right') || Input.pressed('left'))) flip(r.k);
+      const hv = Input.hover; if (hv) { const i = Math.floor((hv.y - OPT_Y + 2) / 16); if (rows[i] && rows[i].vol && Math.abs(hv.x - W / 2) < (this.menuBW || 150) / 2 + 6) { this.menu = i; setVol(rows[i].k, atX(hv.x)); } }
+      const t0 = Input.lastTap, ti = this.menuTap(rows, OPT_Y, W / 2, (this.menuBW || 150) / 2 + 6); let go = Input.pressed('a') && r.k === 'quit';
+      if (Input.pressed('a') && !r.vol && r.k !== 'quit') flip(r.k);
+      if (ti >= 0) { this.menu = ti; const q = rows[ti]; if (q.vol) setVol(q.k, atX(t0.x)); else if (q.k === 'quit') go = true; else flip(q.k); }
       if (go) { SFX.menu(); persist(); this.state = 'title'; this.view = 'title'; this.menu = 0; }
     }
   },
@@ -366,12 +384,14 @@ const UIMixin = {
     if (this.ptab === 4) this.drawQuests();
     if (this.ptab === 5) this.drawMapTab();
     if (this.ptab === 6) {
-      panel(140, 58, 200, 128);
-      gtext('Options', W / 2, 60, 20);
-      ptext(`Progression du jeu : ${Progress.pct()} %`, W / 2, 86, { size: 8, align: 'center', color: UIC.soft });
-      const pc = v => `◂  ${Math.round(v * 100)} %  ▸`;
-      this.drawMenu(['Musique   ' + pc(PREFS.music), 'Effets sonores   ' + pc(PREFS.sfx), 'Sauvegarder et quitter'], W / 2, OPT_Y);
-      if (this.menu < 2) ptext('◂ ▸ : régler le volume', W / 2, OPT_Y + 50, { size: 6, align: 'center', color: UIC.soft });
+      const rows = this.optRows();
+      panel(130, 54, 220, 60 + rows.length * 16);
+      gtext('Options', W / 2, 56, 20);
+      ptext(`Progression du jeu : ${Progress.pct()} %`, W / 2, 82, { size: 8, align: 'center', color: UIC.soft });
+      this.drawMenu(rows.map(r => r.label()), W / 2, OPT_Y);
+      const bw = this.menuBW || 150, x0 = Math.round(W / 2 - bw / 2 + 10), tw = bw - 20;
+      rows.forEach((r, i) => { if (!r.vol) return; const y = OPT_Y + i * 16 + 9; R(x0, y, tw, 1, 'rgba(18,12,26,.55)'); R(x0, y, Math.round(tw * PREFS[r.k]), 1, '#ffd860'); R(x0 + Math.round(tw * PREFS[r.k]) - 1, y - 1, 2, 3, '#fff2c0'); }); // jauge : on peut la glisser au doigt
+      const cur = rows[this.menu]; if (cur && cur.k !== 'quit') ptext(cur.vol ? '◂ ▸ ou glisse le doigt : régler le volume' : '◂ ▸ ou A : changer', W / 2, OPT_Y + rows.length * 16 + 2, { size: 6, align: 'center', color: UIC.soft });
     }
     if (!Input.padVisible) {
       const roll = Heroes.def().roll;

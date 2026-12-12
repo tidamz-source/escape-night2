@@ -1,6 +1,6 @@
 'use strict';
 // ---------- constantes ----------
-const VERSION = 'v8.38.0';
+const VERSION = 'v8.39.0';
 const W = 480, H = 270, SC = 2, TS = 16;
 const CHAR_SC = 0.75; // personnages (héros, PNJ, monstres) : 1 pixel d'image = 1,5 pixel d'écran (150 %)
 const cv = document.getElementById('c');
@@ -113,7 +113,7 @@ function fit() {
 window.addEventListener('resize', fit); fit();
 
 // ---------- préférences (communes à toutes les sauvegardes) ----------
-const PREFS = { muted: false, music: 0.3, sfx: 1 };
+const PREFS = { muted: false, music: 0.3, sfx: 1, vibe: true };
 try { Object.assign(PREFS, JSON.parse(localStorage.getItem('escape-night2-prefs')) || {}); } catch (_) {}
 if (PREFS.muted) { PREFS.music = 0; PREFS.sfx = 0; PREFS.muted = false; } // ancien interrupteur Son → deux volumes
 function savePrefs() { try { localStorage.setItem('escape-night2-prefs', JSON.stringify(PREFS)); } catch (_) {} }
@@ -235,9 +235,15 @@ function sfxLoad() {
       .then(b => { if (b) SFX_BUF[k] = b; }).catch(() => {});
   }
 }
+// secousses et flashs réduits : choix du joueur, sinon le réglage « réduire les animations » de l'appareil
+const calmFx = () => PREFS.calm ?? (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+// vibrations (Android) : brèves, rares, déclenchées avec le son du même événement
+const SFX_VIBE = { hurt: 45, hit: 12, kill: 18, bossHit: 30, bossDie: [40, 60, 90], boom: 50, chest: [15, 40, 25], bigheart: [20, 60, 30] };
+const canVibe = () => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
 for (const k of Object.keys(SFX)) {
   const synth = SFX[k];
   SFX[k] = function (...a) {
+    if (SFX_VIBE[k] && PREFS.vibe && canVibe()) try { navigator.vibrate(SFX_VIBE[k]); } catch (_) {}
     const b = SFX_BUF[k];
     if (!b || !AC || !(PREFS.sfx > 0)) return synth.apply(this, a);
     const s = AC.createBufferSource(), g = AC.createGain();

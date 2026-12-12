@@ -433,7 +433,7 @@ const G = {
   },
   drawWorld() {
     const A = this.area, P = this.player;
-    const sx = this.shake > 0 ? rand(-2, 2) : 0, sy = this.shake > 0 ? rand(-2, 2) : 0;
+    const sa = calmFx() ? 0 : 2, sx = this.shake > 0 ? rand(-sa, sa) : 0, sy = this.shake > 0 ? rand(-sa, sa) : 0;
     const cx = Math.round(this.cam.x + sx), cy = Math.round(this.cam.y + sy);
     ctx.save(); ctx.translate(-cx, -cy);
     const LY = (A.paint && IMG[A.paint]) || A.layer; // carte peinte (image) ou tuiles dessinées
@@ -471,7 +471,7 @@ const G = {
     ctx.restore();
     this.drawLight(cx, cy);
     if (this.freezeT > 0) { ctx.globalAlpha = Math.min(0.22, this.freezeT * 0.2); R(0, 0, W, H, '#8fb8ff'); ctx.globalAlpha = 1; }
-    if (this.flashT > 0) { ctx.globalAlpha = this.flashT * 3; R(0, 0, W, H, '#fff6e0'); ctx.globalAlpha = 1; }
+    if (this.flashT > 0) { ctx.globalAlpha = Math.min(1, this.flashT * 3) * (calmFx() ? 0.2 : 1); R(0, 0, W, H, '#fff6e0'); ctx.globalAlpha = 1; }
     if (A.sky) A.sky(this);
     if (A.theme === 'camp') { // lucioles au-dessus de la nuit
       ctx.save(); ctx.translate(-cx, -cy);
