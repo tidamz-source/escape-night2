@@ -383,6 +383,36 @@
      496
     ]
    ]
+  },
+  {
+   "id": "bouchon_est",
+   "src": "assets/cartes/objets/sapin.png",
+   "x": 1015,
+   "y": 75,
+   "s": 0.19,
+   "w": 418,
+   "h": 755,
+   "base": 216,
+   "poly": [
+    [
+     1034,
+     196
+    ],
+    [
+     1076,
+     196
+    ],
+    [
+     1076,
+     218
+    ],
+    [
+     1034,
+     218
+    ]
+   ],
+   "fade": true,
+   "flip": false
   }
  ],
  "portes": [
