@@ -1,4 +1,5 @@
 'use strict';
+const DEBUG_ROWS = 13; // lignes visibles du menu debug
 const OPT_Y = 100; // menu Options de la pause (volumes)
 // ---------- interface : HUD, dialogues, menus, boutique, écrans ----------
 
@@ -616,18 +617,21 @@ const UIMixin = {
     }
   },
   updateDebug() {
-    const items = Debug.items(); this.menuNav(items.length);
-    const ti = this.menuTap(items, 44); let go = Input.pressed('a') || Input.pressed('start'); if (ti >= 0) { this.menu = ti; go = true; }
+    const items = Debug.items(); this.menuNav(items.length); const s0 = this.debugTop(items.length);
+    const ti = this.menuTap(items.slice(s0, s0 + DEBUG_ROWS), 44); let go = Input.pressed('a') || Input.pressed('start'); if (ti >= 0) { this.menu = ti + s0; go = true; }
     if (Input.pressed('b')) { SFX.menu(); if (Debug.page) { Debug.page = null; this.menu = 0; } else { this.state = 'title'; this.menu = 0; } return; }
     const back = () => { if (Debug.page) { Debug.page = null; this.menu = 0; } else { this.state = 'title'; this.menu = 0; } };
     if (go) { SFX.menu(); Debug.pick(this.menu, this, back); }
   },
   drawDebug() {
     woodBg();
-    ribbon(W / 2, 8, { donjons: 'Donjons · debug', combats: 'Combats · debug', cartes: 'Cartes · debug' }[Debug.page] || 'Menu debug', 8, 't');
+    ribbon(W / 2, 8, { donjons: 'Donjons · debug', combats: 'Combats · debug', cartes: 'Cartes · debug', zones: 'Toutes les zones · debug', interieurs: 'Intérieurs · debug' }[Debug.page] || 'Menu debug', 8, 't');
     wtext('Sacha, invincible · rien n\'est sauvegardé', W / 2, 29, { size: 7, align: 'center', color: '#d9bf8c' });
-    this.drawMenu(Debug.items(), W / 2, 44);
+    const items = Debug.items(), s0 = this.debugTop(items.length);
+    this.drawMenu(items.slice(s0, s0 + DEBUG_ROWS), W / 2, 44, this.menu - s0);
+    if (s0 + DEBUG_ROWS < items.length) wtext(`${s0 > 0 ? '▲ ' : ''}▼  ${this.menu + 1} / ${items.length}`, W / 2, 44 + DEBUG_ROWS * 16, { size: 7, align: 'center', color: '#d9bf8c' });
   },
+  debugTop(n) { return Math.max(0, Math.min(n - DEBUG_ROWS, this.menu - Math.floor(DEBUG_ROWS / 2))); }, // liste longue : la fenêtre suit la sélection
   drawTitle() { // (TITLE_MENU_Y : hauteur du menu sur l'image d'accueil)
     if (IMG.title_bg) { // écran d'accueil illustré (assets/ui/title.jpg) : logo, enfants et royaume y sont déjà
       const im = IMG.title_bg, k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k;
@@ -881,14 +885,25 @@ const Debug = {
     if (this.page === 'donjons') return [...this.DUNGEONS.map(k => G.areas[k].name), 'Retour'];
     if (this.page === 'combats') return [...this.FIGHTS.map(f => f.name), 'Retour'];
     if (this.page === 'cartes') return [...Object.keys(CARTES).map(k => CARTES[k].name || k), 'Retour'];
-    return ['Donjons', 'Combats de boss', 'Concours de pêche', 'Cartes de l\'atelier', 'Retour'];
+    if (this.page === 'zones') return [...Object.keys(G.areas).map(k => `${G.areas[k].name} · ${k}`), 'Retour'];
+    if (this.page === 'interieurs') return [...this.houses().map(([k, h]) => `${h} · ${G.areas[k].name}`), 'Retour'];
+    return ['Toutes les zones', 'Intérieurs', 'Donjons', 'Combats de boss', 'Concours de pêche', 'Cartes de l\'atelier', 'Retour'];
+  },
+  // toutes les portes de maison du jeu : [zone, id de l'intérieur]
+  houses() { const L = []; for (const k of Object.keys(G.areas)) for (const h of G.areas[k].houses || []) if (h.id) L.push([k, h.id]); return L; },
+  go(k, fn) { // téléporte dans une zone avec la sauvegarde de debug
+    this.base(); G.debug = true; G.view = 'world'; G.enter(k, G.areas[k].start, true); if (fn) fn(); G.updateCam(true);
+    G.banner = { text: G.area.name + ' · debug', t: 1.6 };
   },
   pick(i, G, back) {
     const n = this.items().length; if (i === n - 1) return back();
     if (this.page === 'donjons') { const k = this.DUNGEONS[i]; return G.fadeTo(() => this.dungeon(i, k)); }
     if (this.page === 'combats') { const f = this.FIGHTS[i]; return G.fadeTo(() => this.start(f)); }
     if (this.page === 'cartes') { const k = Object.keys(CARTES)[i]; return G.fadeTo(() => { this.base(); G.debug = true; G.view = 'world'; G.enter(k, G.areas[k].start, true); G.updateCam(true); G.banner = { text: (CARTES[k].name || k) + ' · debug', t: 1.6 }; }); }
-    if (i === 0) { this.page = 'donjons'; G.menu = 0; } else if (i === 1) { this.page = 'combats'; G.menu = 0; } else if (i === 3) { this.page = 'cartes'; G.menu = 0; } else G.fadeTo(() => this.contest());
+    if (this.page === 'zones') { const k = Object.keys(G.areas)[i]; return G.fadeTo(() => this.go(k)); }
+    if (this.page === 'interieurs') { const [k, id] = this.houses()[i]; return G.fadeTo(() => this.go(k, () => { const h = G.area.ents.find(e => e.isHouse && (e.hid === id || (e.o && e.o.interior === id))); if (h) G.enterHouseNow(h, G.area); })); }
+    const pages = [['Toutes les zones', 'zones'], ['Intérieurs', 'interieurs'], ['Donjons', 'donjons'], ['Combats de boss', 'combats'], ['Cartes de l\'atelier', 'cartes']], lab = this.items()[i], pg = pages.find(q => q[0] === lab);
+    if (pg) { this.page = pg[1]; G.menu = 0; } else G.fadeTo(() => this.contest());
   },
   dungeon(i, k) {
     this.base();
