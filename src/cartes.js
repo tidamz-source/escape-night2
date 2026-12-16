@@ -328,21 +328,23 @@ function carteRecalePres(A, C) {
   A.ents.push(new Post(488, 364), new Post(488, 292)); // le grappin : de la rive sud à l'îlot (et retour)
 }
 // case libre (herbe ou chemin) la plus proche de (x, y) où rien d'autre n'est déjà posé
-function carteSpot(A, x, y, taken) {
+function carteSpot(A, x, y, taken, avoid = []) {
   const bad = t => !t || SOLID.has(t) || t === '~' || /[0-9A-Z]/.test(t), tx0 = Math.floor(x / TS), ty0 = Math.floor(y / TS);
   for (let r = 0; r < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || bad(A.tile(tx0 + dx, ty0 + dy))) continue;
     const px = r ? (tx0 + dx) * TS + 8 : x, py = r ? (ty0 + dy) * TS + 12 : y;
-    if (!taken.some(q => !q.isHouse && !(q instanceof CarteObj) && Math.hypot(q.x - px, q.y - py) < 14)) return [px, py];
+    if (!taken.some(q => !q.isHouse && !(q instanceof CarteObj) && Math.hypot(q.x - px, q.y - py) < 14) && !avoid.some(a => Math.hypot(a.x - px, a.y - py) < a.r)) return [px, py];
   }
   return carteFree(A, x, y);
 }
 // zone refaite dans l'atelier à une autre taille : ce que posait l'ancienne carte (bêtes, cueillettes, PNJ, borne de voyage…) est ramené à l'échelle sur des cases libres
 function carteRemap(A, oldCols, oldRows, drop = () => false) {
   const keep = [], kx = A.cols / oldCols, ky = A.rows / oldRows;
+  // devant les portes et la sortie du donjon, on ne pose rien (sinon un rocher ou une bête bouche le passage)
+  const avoid = [...(A.houses || []).map(h => ({ x: h.x, y: h.y + 8, r: 36 })), ...A.ents.filter(e => e instanceof CaveDoor).map(e => ({ x: e.x, y: e.y + 8, r: 40 })), ...(A.fromDungeon ? [{ x: A.fromDungeon.x, y: A.fromDungeon.y, r: 56 }] : [])];
   for (const e of A.ents) {
     if (drop(e)) continue;
-    if (!e.ghost && !e.isHouse && !(e instanceof CarteObj) && !e.carteItem && !(e instanceof CarteRock) && !(e instanceof CaveDoor)) { const [x, y] = carteSpot(A, e.x * kx, e.y * ky, keep); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
+    if (!e.ghost && !e.isHouse && !(e instanceof CarteObj) && !e.carteItem && !(e instanceof CarteRock) && !(e instanceof CaveDoor)) { const [x, y] = carteSpot(A, e.x * kx, e.y * ky, keep, avoid); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
     keep.push(e);
   }
   A.ents = keep;
@@ -352,9 +354,9 @@ function carteRemap(A, oldCols, oldRows, drop = () => false) {
 // la Montagne peinte : la grille ferme la galerie de la mine, son levier est sur l'îlot de l'étang (frisbee ou grappin), la pancarte sur la rive
 function carteMontagne(A) {
   for (const e of A.ents) {
-    if (typeof IronGate !== 'undefined' && e instanceof IronGate && e.o.flag === 'minesOpen') { e.x = 576; e.y = 190; e.w = 96; e.o = Object.assign({}, e.o, { w: 96 }); }
-    if (typeof GateLever !== 'undefined' && e instanceof GateLever) { e.x = 928; e.y = 314; }
-    if (e instanceof Sign && /Levier de la grille/.test(JSON.stringify(e.lines || ''))) { e.x = 776; e.y = 316; }
+    if (typeof IronGate !== 'undefined' && e instanceof IronGate && e.o.flag === 'minesOpen') { e.x = 288; e.y = 95; e.w = 32; e.o = Object.assign({}, e.o, { w: 32 }); }
+    if (typeof GateLever !== 'undefined' && e instanceof GateLever) { e.x = 464; e.y = 156; }
+    if (e instanceof Sign && /Levier de la grille/.test(JSON.stringify(e.lines || ''))) { e.x = 388; e.y = 158; }
   }
 }
 // la Forêt refaite dans l'atelier (42 x 24 cases au lieu de 64 x 48) : l'ancien décor est ramené à l'échelle, l'entrée du Bois devient la porte peinte
