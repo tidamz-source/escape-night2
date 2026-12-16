@@ -253,6 +253,7 @@ function carteRecale(A, C) {
   if (C.id === 'lac') carteRecaleLac(A, C);
   if (C.id === 'pres') carteRecalePres(A, C);
   if (C.id === 'dunes') carteRecaleDunes(A, C);
+  if (C.id === 'foret') carteRecaleForet(A, C);
   const signs = (C.objets || []).filter(o => /pancarte|panneau|sign/i.test(o.src) && !o.texte), told = (C.objets || []).filter(o => o.texte);
   if ((C.objets || []).some(o => o.lumiere)) A.ents = A.ents.filter(e => !(typeof LightSpot !== 'undefined' && e instanceof LightSpot)); // les lanternes posées remplacent les lumières invisibles de l'ancienne carte
   for (const e of A.ents) {
@@ -296,6 +297,34 @@ function carteRecalePres(A, C) {
   }
   A.ents = keep;
   A.ents.push(new Post(488, 364), new Post(488, 292)); // le grappin : de la rive sud à l'îlot (et retour)
+}
+// case libre (herbe ou chemin) la plus proche de (x, y) où rien d'autre n'est déjà posé
+function carteSpot(A, x, y, taken) {
+  const bad = t => !t || SOLID.has(t) || t === '~' || /[0-9A-Z]/.test(t), tx0 = Math.floor(x / TS), ty0 = Math.floor(y / TS);
+  for (let r = 0; r < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || bad(A.tile(tx0 + dx, ty0 + dy))) continue;
+    const px = r ? (tx0 + dx) * TS + 8 : x, py = r ? (ty0 + dy) * TS + 12 : y;
+    if (!taken.some(q => !q.isHouse && !(q instanceof CarteObj) && Math.hypot(q.x - px, q.y - py) < 14)) return [px, py];
+  }
+  return carteFree(A, x, y);
+}
+// la Forêt refaite dans l'atelier (42 x 24 cases au lieu de 64 x 48) : l'ancien décor est ramené à l'échelle, l'entrée du Bois devient la porte peinte
+function carteRecaleForet(A, C) {
+  const keep = [], kx = A.cols / 64, ky = A.rows / 48; let bushes = 0;
+  for (const e of A.ents) {
+    if (e instanceof Entrance) continue;                                   // l'arbre-porte du Bois : remplacé par la porte de l'atelier
+    if (e instanceof Decor && e.kind === 'windmill') continue;             // pas de moulin sur ce fond
+    if (e instanceof Bush && ++bushes > 6) continue;                        // quelques buissons seulement sur le décor peint
+    if (typeof Relay !== 'undefined' && e instanceof Relay) { e.x = 232; e.y = 188; keep.push(e); continue; }   // la borne de voyage, dans la clairière
+    if (e instanceof Sign && !e.carteSign && /Bois des murmures/.test(JSON.stringify(e.lines || ''))) { e.x = 390; e.y = 112; e.ghost = true; keep.push(e); continue; } // la pancarte peinte devant l'entrée du Bois
+    if (!e.ghost && !e.isHouse && !(e instanceof CarteObj)) {
+      const [x, y] = carteSpot(A, e.x * kx, e.y * ky, keep); // case libre la plus proche, sans empiler deux choses
+      e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; }
+    }
+    keep.push(e);
+  }
+  A.ents = keep;
+  if (typeof RELAYS !== 'undefined' && RELAYS.foret) RELAYS.foret.pos = () => ({ x: 232, y: 210, dir: 'down' });
 }
 // les Dunes refaites dans l'atelier : l'oasis et son îlot (coffre, poteaux du grappin)
 function carteRecaleDunes(A, C) {

@@ -27,6 +27,7 @@ PWA jouable en paysage sur mobile, ordinateur et manette.
 - **Donjon 6, le Château de Minuit** (défilé au sud-ouest du lac, éboulement à faire sauter) : 4 × 3 salles, horloges qui figent la salle, une aile par outil pour les cinq sceaux, le Chevalier Minuit (Papa ensorcelé), le Roi Minuit en 3 phases, le lever du soleil, le retour au camping et le générique.
 
 ## Version 8 : la grande mise à jour
+- **8.41.0** : nouvelle carte peinte de la Forêt (atelier) : porte du Bois des murmures, maisons du bûcheron et de l'herboriste, sortie vers l'Orée ; l'ancien contenu (borne de voyage, champignons, animaux, cueillettes, souche de la hache) remis à l'échelle sans rien empiler.
 - **8.40.0** : menu debug, pages « Toutes les zones » (les 32 cartes du jeu) et « Intérieurs » (les 17 maisons), liste qui défile.
 - **8.39.1** : Lac, un sapin ferme la berge est au coude de la rivière (on ne rejoint plus les Dunes et la Côte sans les palmes) ; le phare ne réclame plus de calques de dessus inexistants.
 - **8.39.0** : audit « Apple » des commandes : menus validés au relâcher (le bouton s'allume au toucher, on annule en glissant le doigt hors du bouton), le pouce roule de B à A, la base du stick suit le pouce, volumes réglables en glissant le doigt sur la jauge, option Secousses et flashs (réduits d'office si l'appareil demande moins d'animations), vibrations Android brèves sur les coups, dégâts et coffres (désactivables).

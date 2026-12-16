@@ -1091,5 +1091,376 @@
    ]
   ],
   "fade": false
+ },
+ {
+  "src": "assets/cartes/objets/bridge_down_bg.png",
+  "nom": "Pont (tablier)",
+  "cat": "Ponts",
+  "s": 0.5,
+  "base": 241,
+  "poly": [
+   [
+    95,
+    205
+   ],
+   [
+    338,
+    205
+   ],
+   [
+    338,
+    245
+   ],
+   [
+    95,
+    245
+   ]
+  ],
+  "fade": false
+ },
+ {
+  "src": "assets/cartes/objets/bridge_down_fg.png",
+  "nom": "Pont (piliers)",
+  "cat": "Ponts",
+  "s": 0.5,
+  "base": 216,
+  "poly": [
+   [
+    95,
+    180
+   ],
+   [
+    338,
+    180
+   ],
+   [
+    338,
+    220
+   ],
+   [
+    95,
+    220
+   ]
+  ],
+  "fade": false
+ },
+ {
+  "src": "assets/cartes/objets/bridge_up.png",
+  "nom": "Pont (levé)",
+  "cat": "Ponts",
+  "s": 0.5,
+  "base": 241,
+  "poly": [
+   [
+    95,
+    205
+   ],
+   [
+    338,
+    205
+   ],
+   [
+    338,
+    245
+   ],
+   [
+    95,
+    245
+   ]
+  ],
+  "fade": false
+ },
+ {
+  "src": "assets/cartes/objets/maison_artifice.png",
+  "nom": "maison_artifice",
+  "cat": "Bâtiments",
+  "s": 0.5,
+  "base": 296,
+  "poly": [
+   [
+    70,
+    260
+   ],
+   [
+    250,
+    260
+   ],
+   [
+    250,
+    300
+   ],
+   [
+    70,
+    300
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/phare.png",
+  "nom": "phare",
+  "cat": "Bâtiments",
+  "s": 0.5,
+  "base": 230,
+  "poly": [
+   [
+    56,
+    194
+   ],
+   [
+    200,
+    194
+   ],
+   [
+    200,
+    234
+   ],
+   [
+    56,
+    234
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/arbre7.png",
+  "nom": "arbre7",
+  "cat": "Arbres",
+  "s": 0.5,
+  "base": 62,
+  "poly": [
+   [
+    9,
+    45
+   ],
+   [
+    30,
+    45
+   ],
+   [
+    30,
+    66
+   ],
+   [
+    9,
+    66
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/arbre6.png",
+  "nom": "arbre6",
+  "cat": "Arbres",
+  "s": 0.5,
+  "base": 118,
+  "poly": [
+   [
+    32,
+    86
+   ],
+   [
+    114,
+    86
+   ],
+   [
+    114,
+    122
+   ],
+   [
+    32,
+    122
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/arbre5.png",
+  "nom": "arbre5",
+  "cat": "Arbres",
+  "s": 0.5,
+  "base": 113,
+  "poly": [
+   [
+    37,
+    82
+   ],
+   [
+    129,
+    82
+   ],
+   [
+    129,
+    117
+   ],
+   [
+    37,
+    117
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/arbre4.png",
+  "nom": "arbre4",
+  "cat": "Arbres",
+  "s": 0.5,
+  "base": 104,
+  "poly": [
+   [
+    27,
+    76
+   ],
+   [
+    97,
+    76
+   ],
+   [
+    97,
+    108
+   ],
+   [
+    27,
+    108
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/arbre3.png",
+  "nom": "arbre3",
+  "cat": "Arbres",
+  "s": 0.5,
+  "base": 74,
+  "poly": [
+   [
+    15,
+    53
+   ],
+   [
+    51,
+    53
+   ],
+   [
+    51,
+    78
+   ],
+   [
+    15,
+    78
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/arbre2.png",
+  "nom": "arbre2",
+  "cat": "Arbres",
+  "s": 0.5,
+  "base": 89,
+  "poly": [
+   [
+    17,
+    65
+   ],
+   [
+    59,
+    65
+   ],
+   [
+    59,
+    93
+   ],
+   [
+    17,
+    93
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/arbre1_2.png",
+  "nom": "arbre1",
+  "cat": "Arbres",
+  "s": 0.5,
+  "base": 88,
+  "poly": [
+   [
+    17,
+    63
+   ],
+   [
+    60,
+    63
+   ],
+   [
+    60,
+    92
+   ],
+   [
+    17,
+    92
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/bucheron.png",
+  "nom": "bucheron",
+  "cat": "Bâtiments",
+  "s": 0.5,
+  "base": 201,
+  "poly": [
+   [
+    54,
+    165
+   ],
+   [
+    192,
+    165
+   ],
+   [
+    192,
+    205
+   ],
+   [
+    54,
+    205
+   ]
+  ],
+  "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/lanterne_foret.png",
+  "nom": "lanterne_foret",
+  "cat": "Décor",
+  "s": 0.5,
+  "base": 62,
+  "poly": [
+   [
+    8,
+    45
+   ],
+   [
+    27,
+    45
+   ],
+   [
+    27,
+    66
+   ],
+   [
+    8,
+    66
+   ]
+  ],
+  "lumiere": {
+   "x": 18,
+   "y": 15,
+   "r": 48,
+   "c": "#ffd27a",
+   "flick": true
+  },
+  "fade": true
  }
 ]
