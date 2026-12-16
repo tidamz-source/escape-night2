@@ -120,6 +120,7 @@ dialog .list .btn small { color: var(--mute) }
   <div class="row" style="justify-content:flex-end"><button class="btn" onclick="dlgImp.close()">Annuler</button><button class="btn pri" id="impGo">Ajouter à la bibliothèque</button></div>
 </dialog>
 <input type="file" id="fileImp" accept="image/png,image/*" multiple hidden>
+<input type="file" id="fileRock" accept="image/png,image/*" hidden>
 <input type="file" id="fileFond" accept="image/*" hidden>
 <input type="file" id="fileVis" accept="image/png,image/*" hidden>
 <input type="file" id="filePont" accept="image/*" multiple hidden>
@@ -142,6 +143,8 @@ const REPO_MODELS = [
 ];
 const MODES = [['obj', 'Objets', '1'], ['sol', 'Sol', '2'], ['porte', 'Portes', '3'], ['sortie', 'Sorties', '4'], ['arrivee', 'Arrivées', '5'], ['item', 'Coffres…', '6'], ['test', 'Tester', '7'], ['pont', 'Ponts', '8']];
 const ITEM_TYPES = [['coffre', 'Coffre'], ['pot', 'Pot'], ['buisson', 'Buisson'], ['panneau', 'Panneau'], ['fumee', 'Fumée'], ['rocher', 'Rocher à exploser']];
+// largeur bloquée par un rocher à exploser (même calcul que dans le jeu)
+function rockW(it) { const k = it.taille || 1, m = it.img && MODELS.get(it.img); return m && m.img ? Math.round(m.img.width * m.s * k * 0.85) : 30 * k; }
 const ROCK_IMG = new Image(); ROCK_IMG.src = ROOT + 'assets/deco/secretrock.png'; // même image que dans le jeu (×1,3)
 // ---------- fumée de cheminée procédurale (cartoon) : jamais deux bouffées pareilles ----------
 // chaque bouffée = un nuage de 2 à 4 boules, blanc ombré lavande, contour doux ; elle naît petite,
@@ -381,7 +384,10 @@ function draw() {
   for (const s of S.sorties) { cx.fillStyle = 'rgba(255,225,74,.28)'; cx.fillRect(s.tx * TS, s.ty * TS, s.tw * TS, s.th * TS); cx.strokeStyle = '#ffe14a'; cx.lineWidth = lw * 2; cx.strokeRect(s.tx * TS, s.ty * TS, s.tw * TS, s.th * TS); label(`→ ${s.vers || '?'}`, s.tx * TS + 2, s.ty * TS + 2, '#ffe14a'); }
   for (const p of S.portes) { const w = (p.w || 3) * TS; cx.fillStyle = 'rgba(95,224,160,.35)'; cx.fillRect(p.x - 9, p.y - 4, 18, 8); cx.strokeStyle = '#5fe0a0'; cx.lineWidth = lw * 2; cx.strokeRect(p.x - 9, p.y - 4, 18, 8); cx.beginPath(); cx.moveTo(p.x, p.y + 6); cx.lineTo(p.x, p.y - 10); cx.lineTo(p.x - 4, p.y - 6); cx.moveTo(p.x, p.y - 10); cx.lineTo(p.x + 4, p.y - 6); cx.stroke(); label('⌂ ' + (p.vers || '?'), p.x - 9, p.y + 6, '#5fe0a0'); }
   for (const a of S.arrivees) { cx.fillStyle = '#c38bff'; cx.beginPath(); cx.arc(a.x, a.y, 4, 0, 7); cx.fill(); const v = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[a.dir || 'down']; cx.strokeStyle = '#c38bff'; cx.lineWidth = lw * 2; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(a.x + v[0] * 10, a.y + v[1] * 10); cx.stroke(); label((a.nom === S.depart ? '★ ' : '') + (a.nom || '?'), a.x + 6, a.y - 4, '#c38bff'); }
-  for (const it of S.items) if (it.type === 'rocher') { const k = it.taille || 1, w = ROCK_IMG.width * 1.3 * k, h = ROCK_IMG.height * 1.3 * k; if (ROCK_IMG.complete && ROCK_IMG.width) cx.drawImage(ROCK_IMG, it.x - w / 2, it.y - h + 2, w, h); else { cx.fillStyle = '#5a5468'; cx.fillRect(it.x - 15 * k, it.y - 28 * k, 30 * k, 28 * k); } if (!test) { cx.strokeStyle = '#ff7a3a'; cx.lineWidth = lw * 1.5; cx.setLineDash([3 * lw, 2 * lw]); cx.strokeRect(it.x - 15 * k, it.y - 14 * k, 30 * k, 14 * k); cx.setLineDash([]); label('💥 rocher', it.x - 15 * k, it.y + 2, '#ff9a5a'); } }
+  for (const it of S.items) if (it.type === 'rocher') { const k = it.taille || 1, m = it.img && MODELS.get(it.img), bw = rockW(it);
+    if (m && m.img) { const w = m.img.width * m.s * k, h = m.img.height * m.s * k; cx.drawImage(m.img, it.x - w / 2, it.y - h, w, h); }
+    else if (ROCK_IMG.complete && ROCK_IMG.width) { const w = ROCK_IMG.width * 1.3 * k, h = ROCK_IMG.height * 1.3 * k; cx.drawImage(ROCK_IMG, it.x - w / 2, it.y - h + 2, w, h); } else { cx.fillStyle = '#5a5468'; cx.fillRect(it.x - 15 * k, it.y - 28 * k, 30 * k, 28 * k); }
+    if (!test) { cx.strokeStyle = '#ff7a3a'; cx.lineWidth = lw * 1.5; cx.setLineDash([3 * lw, 2 * lw]); cx.strokeRect(it.x - bw / 2, it.y - 14 * k, bw, 14 * k); cx.setLineDash([]); label('💥 rocher', it.x - bw / 2, it.y + 2, '#ff9a5a'); } }
   if (!test) for (const it of S.items) { if (it.type === 'rocher') continue; if (it.type === 'fumee') { cx.strokeStyle = '#dcd6ea'; cx.lineWidth = lw; cx.beginPath(); cx.arc(it.x, it.y, 3, 0, 7); cx.stroke(); continue; } const c = { coffre: '#ffb347', pot: '#c08050', buisson: '#5aa060', panneau: '#d8c39a' }[it.type]; cx.fillStyle = c; cx.fillRect(it.x - 6, it.y - 10, 12, 10); cx.strokeStyle = '#000'; cx.lineWidth = lw; cx.strokeRect(it.x - 6, it.y - 10, 12, 10); label(it.type, it.x - 6, it.y + 1, c); }
   // sélection
   if (sel && !test) {
@@ -704,12 +710,13 @@ function renderInsp() {
     let h = `<div class="sect">${esc(ITEM_TYPES.find(t => t[0] === o.type)[1])}</div>`;
     if (o.type === 'coffre') h += fld('Drapeau (unique)', `<input id="fId2" value="${esc(o.id)}">`) + fld('Contenu (id d\'objet du jeu)', `<input id="fCont" value="${esc(o.contenu)}" placeholder="money, piece_coeur, cle…">`);
     if (o.type === 'panneau') h += fld('Texte', `<textarea id="fTxt">${esc(o.texte)}</textarea>`);
-    if (o.type === 'rocher') { const d = S.portes.filter(p => /^grotte_|^[a-z]/.test(p.vers || '')).map(p => [p, Math.hypot(p.x - o.x, p.y - o.y)]).sort((a, b) => a[1] - b[1])[0]; h += `<p class="small">Bloque le passage. Dans le jeu, Lumi fait scintiller la fissure et un pétard le fait sauter pour de bon : il disparaît et laisse voir ce qui est peint dessous (l'entrée d'une grotte, un passage…).</p><p class="small">${d && d[1] < 64 ? `Il bouche la porte vers <b>${esc(d[0].vers)}</b>.` : 'Pose-le sur une porte (vers grotte_…) pour en boucher l\'entrée, ou n\'importe où pour fermer un passage.'}</p>` + fld('Taille', `<input id="fFt" type="range" min="0.6" max="2.5" step="0.05" value="${o.taille || 1}">`); }
+    if (o.type === 'rocher') { const d = S.portes.filter(p => /^grotte_|^[a-z]/.test(p.vers || '')).map(p => [p, Math.hypot(p.x - o.x, p.y - o.y)]).sort((a, b) => a[1] - b[1])[0]; h += `<p class="small">Bloque le passage. Dans le jeu, Lumi fait scintiller la fissure et un pétard le fait sauter pour de bon : il disparaît et laisse voir ce qui est peint dessous (l'entrée d'une grotte, un passage…).</p><p class="small">${d && d[1] < 64 ? `Il bouche la porte vers <b>${esc(d[0].vers)}</b>.` : 'Pose-le sur une porte (vers grotte_…) pour en boucher l\'entrée, ou n\'importe où pour fermer un passage.'}</p>` + fld('Image', `<select id="fRImg"><option value="">Rocher fendu (par défaut)</option>${[...MODELS.values()].filter(m => m.cat !== 'Ponts').map(m => `<option value="${esc(m.src)}"${o.img === m.src ? ' selected' : ''}>${esc(m.cat)} · ${esc(m.nom)}</option>`).join('')}</select>`) + `<div class="row"><button class="btn" id="bRImp">Importer une image…</button></div><p class="small">PNG détouré, posé par son pied. L'image importée rejoint la bibliothèque et part dans le zip.</p>` + fld('Taille', `<input id="fFt" type="range" min="0.3" max="2.5" step="0.05" value="${o.taille || 1}">`); }
     if (o.type === 'fumee') h += `<p class="small">Pose le point sur le haut de la cheminée. Chaque bouffée est tirée au hasard : jamais deux pareilles.</p>` + fld('Taille', `<input id="fFt" type="range" min="0.4" max="2" step="0.05" value="${o.taille || 1}">`) + fld('Maison (pas de fumée quand elle est fermée / vide)', `<select id="fFm"><option value="">— toujours —</option>${[...new Set(S.portes.map(p => p.vers).filter(Boolean))].map(v => `<option${o.maison === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`) + fld('Vent (gauche ← → droite)', `<input id="fFv" type="range" min="-1" max="1" step="0.1" value="${o.vent || 0}">`);
     h += `<div class="row">${fld('X', `<input id="fX" type="number" value="${o.x}">`)}${fld('Y', `<input id="fY" type="number" value="${o.y}">`)}</div><div class="row"><button class="btn dan" id="bDel">Supprimer</button></div>`;
     I.innerHTML = h;
     bindCommit('fId2'); bind('fId2', v => { o.id = v.trim(); }); bindCommit('fCont'); bind('fCont', v => { o.contenu = v.trim(); }); bindCommit('fTxt'); bind('fTxt', v => { o.texte = v; }); bindCommit('fFt'); bind('fFt', v => { o.taille = +v; }); bindCommit('fFv'); bind('fFv', v => { o.vent = +v; }); bind('fFm', v => { commit(); o.maison = v || undefined; }, 'change');
     bind('fX', v => { o.x = +v; }); bind('fY', v => { o.y = +v; }); $('bDel').onclick = delSel;
+    if (o.type === 'rocher') { bind('fRImg', v => { commit(); o.img = v || undefined; const m = v && MODELS.get(v); o.s = m ? m.s : undefined; }, 'change'); $('bRImp').onclick = () => { rockFor = o; $('fileRock').click(); }; }
   }
 }
 function modelInsp(m) { return fld('Échelle', `<select id="mS"><option value="0.5"${m.s === 0.5 ? ' selected' : ''}>×2 (cartes peintes)</option><option value="1"${m.s === 1 ? ' selected' : ''}>×1</option><option value="0.25"${m.s === 0.25 ? ' selected' : ''}>×4</option></select>`); }
@@ -728,6 +735,17 @@ function checks() {
 // ---------- import de PNG ----------
 let impFiles = [];
 function askImport(files) { impFiles = files; $('impList').textContent = files.map(f => f.name).join(', '); $('dlgImp').showModal(); }
+// image importée pour un rocher à exploser : elle rejoint la bibliothèque (catégorie Rochers) et part dans le zip
+let rockFor = null;
+$('fileRock').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !rockFor) return;
+  let name = slug(f.name), src = `assets/cartes/objets/${name}.png`, n = 2; while (MODELS.has(src)) src = `assets/cartes/objets/${name}_${n++}.png`;
+  const blob = f.type === 'image/png' ? f : await toPng(f);
+  const m = await addModel({ src, nom: f.name.replace(/\.[^.]+$/, ''), cat: 'Rochers', s: 0.5, fade: false, url: URL.createObjectURL(blob), blob, isNew: true });
+  if (!m) return toast('Image illisible');
+  await idbPut('models', src, modelRecord(m)); REMOVED.delete(src); saveRemoved();
+  commit(); rockFor.img = src; rockFor.s = m.s; renderLeft(); renderInsp(); toast('Image du rocher importée');
+};
 $('fileImp').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) askImport(f); };
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'objet';
 function modelRecord(m) { return { src: m.src, nom: m.nom, cat: m.cat, s: m.s, base: m.base, poly: m.poly, lumiere: m.lumiere || null, pied: m.pied || null, fade: m.fade, blob: m.blob }; }
@@ -838,6 +856,7 @@ async function openRepo(id) {
   const blob = await fetch(`${ROOT}assets/cartes/${id}/${C.fond}`, { cache: 'no-store' }).then(r => r.blob());
   for (const src of (C.ponts || []).flatMap(p => [p.bg, p.fg, p.leve]).filter(Boolean)) if (!MODELS.has(src)) await addModel({ src, nom: src.split('/').pop(), cat: 'Ponts', s: 0.5, fade: false });
   for (const o of C.objets) if (!MODELS.has(o.src)) await addModel({ src: o.src, nom: o.src.split('/').pop(), cat: 'Décor', s: o.s, fade: o.fade });
+  for (const it of C.items || []) if (it.type === 'rocher' && it.img && !MODELS.has(it.img)) await addModel({ src: it.img, nom: it.img.split('/').pop(), cat: 'Rochers', s: it.s || 0.5, fade: false });
   delete C.fond; setDoc(C, await blobToImg(blob), blob);
 }
 let mapsLoaded = null;

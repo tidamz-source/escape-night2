@@ -9,7 +9,7 @@ function loadCartes() {
     .then(ids => Promise.all(ids.map(id => fetch(`assets/cartes/${id}/carte.json?v=${VERSION}`).then(r => r.json()).then(C => {
       CARTES[id] = C;
       const jobs = [loadImage('carte_' + id, `assets/cartes/${id}/${C.fond}?v=${VERSION}`)], seen = new Set();
-      for (const src of [...(C.objets || []).map(o => o.src), ...(C.ponts || []).flatMap(p => [p.bg, p.fg, p.leve, ...(p.chute || [])])]) if (src && !seen.has(src)) { seen.add(src); jobs.push(loadImage('cobj_' + src, `${src}?v=${VERSION}`)); }
+      for (const src of [...(C.objets || []).map(o => o.src), ...(C.items || []).filter(it => it.type === 'rocher' && it.img).map(it => it.img), ...(C.ponts || []).flatMap(p => [p.bg, p.fg, p.leve, ...(p.chute || [])])]) if (src && !seen.has(src)) { seen.add(src); jobs.push(loadImage('cobj_' + src, `${src}?v=${VERSION}`)); }
       return Promise.all(jobs);
     }).catch(e => console.warn('carte illisible', id, e)))));
 }
@@ -30,11 +30,13 @@ function carteFootY(o, x) {
 const hexRgba = h => { const c = (h || '#ffd27a').replace('#', ''); return `rgba(${parseInt(c.slice(0, 2), 16)},${parseInt(c.slice(2, 4), 16)},${parseInt(c.slice(4, 6), 16)},`; };
 // rocher à exploser posé dans l'atelier : il bouche le passage, un pétard le fait sauter (pour de bon), il disparaît
 class CarteRock extends SecretRock {
-  constructor(x, y, flag, k = 1) { super(x, y, null); this.flag = flag; this.k = k; this.w = 30 * k; this.h = 14 * k; this.blastR = 30 * k; }
+  constructor(x, y, flag, k = 1, img, s = 0.5) { super(x, y, null); this.flag = flag; this.k = k; this.img = img; this.s = s; const im = img && IMG['cobj_' + img]; this.w = im ? Math.round(im.width * s * k * 0.85) : 30 * k; this.h = 14 * k; this.blastR = Math.max(30 * k, this.w / 2 + 12); } // image importée dans l'atelier, sinon le rocher fendu
   update(dt) { this.t += dt; }
   draw() {
     if (this.open) return;
-    if (!decoImg('secretrock', this.x, this.y, 1.3 * this.k, 2)) R(half(this.x - this.w / 2), half(this.y - this.h * 2), this.w, this.h * 2, '#5a5468');
+    const im = this.img && IMG['cobj_' + this.img];
+    if (im) { const w = im.width * this.s * this.k, h = im.height * this.s * this.k; ctx.drawImage(im, half(this.x - w / 2), half(this.y - h), w, h); }
+    else if (!decoImg('secretrock', this.x, this.y, 1.3 * this.k, 2)) R(half(this.x - this.w / 2), half(this.y - this.h * 2), this.w, this.h * 2, '#5a5468');
     if (Flies.pow() >= 2 && Math.floor(this.t * 2) % 2) R(half(this.x - 2), half(this.y - 18 * this.k), 2, 2, '#ffe27a');
   }
 }
@@ -263,7 +265,7 @@ function carteArea(C, old) {
       else if (it.type === 'pot') this.ents.push(new Pot(it.x, it.y));
       else if (it.type === 'buisson') this.ents.push(new Bush(it.x, it.y));
       else if (it.type === 'fumee') { const F = Object.assign(new Fumee(it.x, it.y, it), { y: 1e9 - 5 }), h = it.maison && this.houses.find(h => h.id === it.maison); if (h && h.o.locked) F.on = () => !h.o.locked(); if (F.on && !F.on()) F.puffs = []; this.ents.push(F); } // au-dessus des toits ; pas de fumée dans une maison vide (fermée)
-      else if (it.type === 'rocher') { const d = (C.portes || []).filter(p => /^grotte_/.test(p.vers)).sort((a, b) => Math.hypot(a.x - it.x, a.y - it.y) - Math.hypot(b.x - it.x, b.y - it.y))[0], near = d && Math.hypot(d.x - it.x, d.y - it.y) < 64; this.ents.push(new CarteRock(it.x, it.y, near ? 'open_' + d.vers : 'rocher_' + C.id + '_' + it.x + '_' + it.y, it.taille || 1)); }
+      else if (it.type === 'rocher') { const d = (C.portes || []).filter(p => /^grotte_/.test(p.vers)).sort((a, b) => Math.hypot(a.x - it.x, a.y - it.y) - Math.hypot(b.x - it.x, b.y - it.y))[0], near = d && Math.hypot(d.x - it.x, d.y - it.y) < 64; this.ents.push(new CarteRock(it.x, it.y, near ? 'open_' + d.vers : 'rocher_' + C.id + '_' + it.x + '_' + it.y, it.taille || 1, it.img, it.s)); }
       else if (it.type === 'panneau') this.ents.push(new Sign(it.x, it.y, [{ text: it.texte || '…' }], it.style));
     }
     for (let i = nItems; i < this.ents.length; i++) this.ents[i].carteItem = true; // posés dans l'atelier : déjà à la bonne place
