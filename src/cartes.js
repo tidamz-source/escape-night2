@@ -369,7 +369,7 @@ function carteRecaleForet(A, C) {
     if (e instanceof Entrance) continue;                                   // l'arbre-porte du Bois : remplacé par la porte de l'atelier
     if (e instanceof Decor && e.kind === 'windmill') continue;             // pas de moulin sur ce fond
     if (e instanceof Bush && ++bushes > 6) continue;                        // quelques buissons seulement sur le décor peint
-    if (typeof Relay !== 'undefined' && e instanceof Relay) { e.x = 232; e.y = 188; keep.push(e); continue; }   // la borne de voyage, dans la clairière
+    if (typeof Relay !== 'undefined' && e instanceof Relay) { e.x = 344; e.y = 292; keep.push(e); continue; }   // la borne de voyage, dans la clairière
     if (e instanceof Sign && !e.carteSign && /Bois des murmures/.test(JSON.stringify(e.lines || ''))) { e.x = 390; e.y = 112; e.ghost = true; keep.push(e); continue; } // la pancarte peinte devant l'entrée du Bois
     if (!e.ghost && !e.isHouse && !(e instanceof CarteObj) && !e.carteItem) {
       const [x, y] = carteSpot(A, e.x * kx, e.y * ky, keep); // case libre la plus proche, sans empiler deux choses
@@ -378,7 +378,7 @@ function carteRecaleForet(A, C) {
     keep.push(e);
   }
   A.ents = keep;
-  if (typeof RELAYS !== 'undefined' && RELAYS.foret) RELAYS.foret.pos = () => ({ x: 232, y: 210, dir: 'down' });
+  if (typeof RELAYS !== 'undefined' && RELAYS.foret) RELAYS.foret.pos = () => ({ x: 344, y: 314, dir: 'down' }); // la borne : au bout du chemin sud
 }
 // l'Orée refaite dans l'atelier (42 x 24 cases au lieu de 40 x 30) : Margot, les cueillettes et les bêtes remis à l'échelle
 function carteRecaleOree(A, C) {
