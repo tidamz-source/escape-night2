@@ -254,6 +254,7 @@ function carteRecale(A, C) {
   if (C.id === 'pres') carteRecalePres(A, C);
   if (C.id === 'dunes') carteRecaleDunes(A, C);
   if (C.id === 'foret') carteRecaleForet(A, C);
+  if (C.id === 'oree') carteRecaleOree(A, C);
   const signs = (C.objets || []).filter(o => /pancarte|panneau|sign/i.test(o.src) && !o.texte), told = (C.objets || []).filter(o => o.texte);
   if ((C.objets || []).some(o => o.lumiere)) A.ents = A.ents.filter(e => !(typeof LightSpot !== 'undefined' && e instanceof LightSpot)); // les lanternes posées remplacent les lumières invisibles de l'ancienne carte
   for (const e of A.ents) {
@@ -325,6 +326,16 @@ function carteRecaleForet(A, C) {
   }
   A.ents = keep;
   if (typeof RELAYS !== 'undefined' && RELAYS.foret) RELAYS.foret.pos = () => ({ x: 232, y: 210, dir: 'down' });
+}
+// l'Orée refaite dans l'atelier (42 x 24 cases au lieu de 40 x 30) : Margot, les cueillettes et les bêtes remis à l'échelle
+function carteRecaleOree(A, C) {
+  const keep = [], kx = A.cols / 40, ky = A.rows / 30;
+  for (const e of A.ents) {
+    if (e instanceof Sign && !e.carteSign) continue;                       // la pancarte est peinte : sans texte, on n'en pose pas d'autre
+    if (!e.ghost && !e.isHouse && !(e instanceof CarteObj)) { const [x, y] = carteSpot(A, e.x * kx, e.y * ky, keep); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
+    keep.push(e);
+  }
+  A.ents = keep;
 }
 // les Dunes refaites dans l'atelier : l'oasis et son îlot (coffre, poteaux du grappin)
 function carteRecaleDunes(A, C) {
