@@ -217,6 +217,7 @@ function carteFine(C, g) {
 }
 
 function carteArea(C, old) {
+  const backExit = old && old.secret && old.exits && old.exits.D; // grotte secrète : la sortie ramène là d'où l'on vient
   // Lac : les gros rochers posés au défilé ouest forment l'éboulement à faire sauter (ni décor ni collision fixes)
   if (C.id === 'lac' && !C.eboulement) { C.eboulement = (C.objets || []).filter(o => /secretrock/.test(o.src) && o.x < 10 * TS); C.objets = (C.objets || []).filter(o => !C.eboulement.includes(o)); }
   const g = C.grille.map(r => r.split(''));
@@ -240,7 +241,8 @@ function carteArea(C, old) {
   const dep = (C.arrivees || []).find(a => a.nom === C.depart) || (C.arrivees || [])[0];
   if (dep) A.start = { x: dep.x, y: dep.y, dir: dep.dir || 'down' };
   A.exits = {};
-  (C.sorties || []).forEach((s, i) => { A.exits[String(i + 1)] = G => G.enter(s.vers, ZONE_ARRIVE[s.arrivee] || (G.areas[s.vers] && G.areas[s.vers].start)); });
+  (C.sorties || []).forEach((s, i) => { A.exits[String(i + 1)] = backExit || (G => G.enter(s.vers, ZONE_ARRIVE[s.arrivee] || (G.areas[s.vers] && G.areas[s.vers].start))); });
+  if (backExit) A.exits.D = backExit;
   for (const p of dDoors) { A.exits[CARTE_DONJONS[p.vers]] = G => G.enter(p.vers, G.areas[p.vers].start); A.fromDungeon = { x: p.x, y: p.y + 20, dir: 'down' }; } // en ressortant du donjon : devant sa porte
   // une porte vers une maison que la zone avait déjà garde ses conditions (maison à louer, partie au camping…)
   const oldH = (old && old.houses) || [], lockOf = id => { const h = oldH.find(h => h.id === id); return h && h.o && h.o.locked; };
@@ -283,6 +285,7 @@ function carteRecale(A, C) {
   if (C.id === 'oree') carteRecaleOree(A, C);
   if (C.id === 'montagne') { carteRemap(A, 64, 48, e => e instanceof Entrance || (e instanceof Decor && e.kind === 'rocks')); carteMontagne(A); }
   if (C.id === 'col') carteRemap(A, 40, 30);
+  if (/^grotte_/.test(C.id) && C.id !== 'grotte_mer') carteRemap(A, 26, 12, e => typeof Brazier !== 'undefined' && e instanceof Brazier); // grotte peinte : coffres, pots et stèle remis à l'échelle (la lumière est peinte)
   const signs = (C.objets || []).filter(o => /pancarte|panneau|sign/i.test(o.src) && !o.texte), told = (C.objets || []).filter(o => o.texte);
   if ((C.objets || []).some(o => o.lumiere)) A.ents = A.ents.filter(e => !(typeof LightSpot !== 'undefined' && e instanceof LightSpot)); // les lanternes posées remplacent les lumières invisibles de l'ancienne carte
   for (const e of A.ents) {
