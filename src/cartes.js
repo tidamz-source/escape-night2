@@ -28,6 +28,25 @@ function carteFootY(o, x) {
   return near;
 }
 const hexRgba = h => { const c = (h || '#ffd27a').replace('#', ''); return `rgba(${parseInt(c.slice(0, 2), 16)},${parseInt(c.slice(2, 4), 16)},${parseInt(c.slice(4, 6), 16)},`; };
+// rocher à exploser posé dans l'atelier : il bouche le passage, un pétard le fait sauter (pour de bon), il disparaît
+class CarteRock extends SecretRock {
+  constructor(x, y, flag, k = 1) { super(x, y, null); this.flag = flag; this.k = k; this.w = 30 * k; this.h = 14 * k; this.blastR = 30 * k; }
+  update(dt) { this.t += dt; }
+  draw() {
+    if (this.open) return;
+    if (!decoImg('secretrock', this.x, this.y, 1.3 * this.k, 2)) R(half(this.x - this.w / 2), half(this.y - this.h * 2), this.w, this.h * 2, '#5a5468');
+    if (Flies.pow() >= 2 && Math.floor(this.t * 2) % 2) R(half(this.x - 2), half(this.y - 18 * this.k), 2, 2, '#ffe27a');
+  }
+}
+// porte d'atelier vers une grotte secrète : l'entrée est peinte sur le fond, on y entre en montant
+class CaveDoor {
+  constructor(x, y, cave) { this.x = x; this.y = y; this.cave = cave; this.ghost = true; }
+  update(dt, G) {
+    const P = G.player;
+    if (G.state === 'play' && P.dir === 'up' && Input.dy < -0.3 && Math.abs(P.x - this.x) < 10 && P.y > this.y - 6 && P.y < this.y + 10) { SFX.door(); const back = { x: this.x, y: this.y + 14, dir: 'down' }; G.areas[this.cave].back = { area: G.area.id, pos: back }; G.fadeTo(() => G.enter(this.cave, G.areas[this.cave].start)); }
+  }
+  draw() {}
+}
 class CarteObj {
   constructor(o) {
     this.o = o; this.x = o.x + o.w * o.s / 2; this.y = o.base; this.a = 1;
@@ -35,9 +54,7 @@ class CarteObj {
   }
   update(dt, G) {
     const o = this.o, P = G.player; if (!P) return;
-    const fy = carteFootY(o, P.x); this.y = fy; if (!o.fade) return;
-    const w = o.w * o.s, behind = P.y < fy && P.x > o.x && P.x < o.x + w && P.y > o.y + 6 && P.y - 26 < fy;
-    this.a = lerp(this.a, behind ? 0.45 : 1, Math.min(1, dt * 10));
+    const fy = carteFootY(o, P.x); this.y = fy; // (plus de transparence quand on passe derrière : l'ordre de dessin suffit)
   }
   draw() {
     const o = this.o, im = IMG['cobj_' + o.src]; if (!im) return;
@@ -225,7 +242,7 @@ function carteArea(C, old) {
   for (const p of dDoors) { A.exits[CARTE_DONJONS[p.vers]] = G => G.enter(p.vers, G.areas[p.vers].start); A.fromDungeon = { x: p.x, y: p.y + 20, dir: 'down' }; } // en ressortant du donjon : devant sa porte
   // une porte vers une maison que la zone avait déjà garde ses conditions (maison à louer, partie au camping…)
   const oldH = (old && old.houses) || [], lockOf = id => { const h = oldH.find(h => h.id === id); return h && h.o && h.o.locked; };
-  if ((C.portes || []).length || !old) A.houses = (C.portes || []).filter(p => p.vers && !/^phare/.test(p.vers) && !CARTE_DONJONS[p.vers]).map(p => ({ id: p.vers, x: p.x, y: p.y, o: { w: p.w || 3, d: 1, painted: true, locked: p.ferme ? () => p.ferme : lockOf(p.vers) || CARTE_LOCKS[p.vers] || null } }));
+  if ((C.portes || []).length || !old) A.houses = (C.portes || []).filter(p => p.vers && !/^phare/.test(p.vers) && !/^grotte_/.test(p.vers) && !CARTE_DONJONS[p.vers]).map(p => ({ id: p.vers, x: p.x, y: p.y, o: { w: p.w || 3, d: 1, painted: true, locked: p.ferme ? () => p.ferme : lockOf(p.vers) || CARTE_LOCKS[p.vers] || null } }));
   const sp0 = old && old.spawn;
   if (old) A.afterSpawn = () => carteRecale(A, C); // après les apparitions du monde et des quêtes (game.js)
   A.spawn = function () {
@@ -233,6 +250,8 @@ function carteArea(C, old) {
     const ownDoors = (C.portes || []).length || !old; // sans portes dans la carte, la zone garde les siennes (mobile-homes du camping)
     this.ents = this.ents.filter(e => !(e instanceof Overhead) && !(ownDoors && e.isHouse) && !(typeof PaintedBridge !== 'undefined' && e instanceof PaintedBridge));
     pontSync(this, C);
+    const caves = (C.portes || []).filter(p => /^grotte_/.test(p.vers) && G.areas[p.vers]);
+    for (const p of caves) this.ents.push(new CaveDoor(p.x, p.y, p.vers));
     for (const p of C.ponts || []) { const bg = new PontBg(p); this.ents.push(bg, new PontFg(bg)); }
     if (ownDoors) for (const h of this.houses) this.ents.push(Object.assign(new House(h.x, h.y, Object.assign({ interior: h.id }, h.o)), { hid: h.id }));
     for (const o of C.objets || []) this.ents.push(new CarteObj(o));
@@ -244,6 +263,7 @@ function carteArea(C, old) {
       else if (it.type === 'pot') this.ents.push(new Pot(it.x, it.y));
       else if (it.type === 'buisson') this.ents.push(new Bush(it.x, it.y));
       else if (it.type === 'fumee') { const F = Object.assign(new Fumee(it.x, it.y, it), { y: 1e9 - 5 }), h = it.maison && this.houses.find(h => h.id === it.maison); if (h && h.o.locked) F.on = () => !h.o.locked(); if (F.on && !F.on()) F.puffs = []; this.ents.push(F); } // au-dessus des toits ; pas de fumée dans une maison vide (fermée)
+      else if (it.type === 'rocher') { const d = (C.portes || []).filter(p => /^grotte_/.test(p.vers)).sort((a, b) => Math.hypot(a.x - it.x, a.y - it.y) - Math.hypot(b.x - it.x, b.y - it.y))[0], near = d && Math.hypot(d.x - it.x, d.y - it.y) < 64; this.ents.push(new CarteRock(it.x, it.y, near ? 'open_' + d.vers : 'rocher_' + C.id + '_' + it.x + '_' + it.y, it.taille || 1)); }
       else if (it.type === 'panneau') this.ents.push(new Sign(it.x, it.y, [{ text: it.texte || '…' }], it.style));
     }
     for (let i = nItems; i < this.ents.length; i++) this.ents[i].carteItem = true; // posés dans l'atelier : déjà à la bonne place
@@ -252,6 +272,8 @@ function carteArea(C, old) {
 }
 // les éléments que la zone posait pour l'ancienne carte peinte : on les accorde au nouveau décor
 function carteRecale(A, C) {
+  const caves = (C.portes || []).filter(p => /^grotte_/.test(p.vers)).map(p => p.vers);
+  if (caves.length) A.ents = A.ents.filter(e => !(e instanceof SecretRock && !(e instanceof CarteRock) && caves.includes(e.cave))); // l'ancien rocher codé en dur : la porte et le rocher de l'atelier le remplacent
   if (C.id === 'lac') carteRecaleLac(A, C);
   if (C.id === 'pres') carteRecalePres(A, C);
   if (C.id === 'dunes') carteRecaleDunes(A, C);

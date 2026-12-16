@@ -117,7 +117,6 @@ dialog .list .btn small { color: var(--mute) }
   <p class="small" id="impList"></p>
   <div class="field"><label>Catégorie</label><select id="impCat"><option>Bâtiments</option><option>Arbres</option><option>Rochers</option><option>Décor</option></select></div>
   <div class="field"><label>Échelle de l'image</label><select id="impScale"><option value="0.5">×2 (comme les cartes peintes) — recommandé</option><option value="1">×1 (pixel = pixel du jeu)</option></select></div>
-  <label class="chk"><input type="checkbox" id="impFade" checked> Transparent quand on passe derrière</label>
   <div class="row" style="justify-content:flex-end"><button class="btn" onclick="dlgImp.close()">Annuler</button><button class="btn pri" id="impGo">Ajouter à la bibliothèque</button></div>
 </dialog>
 <input type="file" id="fileImp" accept="image/png,image/*" multiple hidden>
@@ -131,7 +130,7 @@ dialog .list .btn small { color: var(--mute) }
 const ROOT = '../../', TS = 16, FTS = 4;
 const $ = id => document.getElementById(id);
 const ZONES = ['royaume', 'collines', 'foret', 'montagne', 'lac', 'cote', 'terres', 'camp', 'route_nord', 'col', 'oree', 'pres', 'dunes', 'lande', 'sanctuaire', 'cave', 'bois', 'mines', 'temple', 'tower', 'castle'];
-const INTERIEURS = ['auberge', 'bibliotheque', 'forge', 'epicerie', 'mamie', 'comptoir', 'pierrette', 'gaspard', 'mahaut', 'berger', 'bucheron', 'herboriste', 'gnome', 'pecheur', 'artificiere', 'ermite', 'bungalow', 'phare1'];
+const INTERIEURS = ['auberge', 'bibliotheque', 'forge', 'epicerie', 'mamie', 'comptoir', 'pierrette', 'gaspard', 'mahaut', 'berger', 'bucheron', 'herboriste', 'gnome', 'pecheur', 'artificiere', 'ermite', 'bungalow', 'phare1', 'cave', 'bois', 'mines', 'temple', 'tower', 'castle', 'grotte_collines', 'grotte_montagne', 'grotte_col', 'grotte_lande']; // + donjons et grottes secrètes
 const GAME_MAPS = [['royaume', 'royaume', 'Bourg-Luciole'], ['collines', 'collines', 'Les Collines'], ['cote', 'cote', 'La Côte'], ['camping', 'camp', 'Le Camping'], ['route_nord', 'route_nord', 'La Route des Bergers'], ['dunes', 'dunes', 'Les Dunes']];
 const REPO_MODELS = [
   ['assets/props/oak1.png', 'Chêne 1', 'Arbres'], ['assets/props/oak2.png', 'Chêne 2', 'Arbres'], ['assets/props/pine1.png', 'Sapin 1', 'Arbres'], ['assets/props/pine2.png', 'Sapin 2', 'Arbres'],
@@ -142,7 +141,8 @@ const REPO_MODELS = [
   ['assets/deco/windmill.png', 'Moulin', 'Bâtiments'], ['assets/deco/lighthouse.png', 'Phare', 'Bâtiments'], ['assets/deco/shrine.png', 'Sanctuaire', 'Bâtiments'], ['assets/deco/glowshroom.png', 'Champignon', 'Décor'],
 ];
 const MODES = [['obj', 'Objets', '1'], ['sol', 'Sol', '2'], ['porte', 'Portes', '3'], ['sortie', 'Sorties', '4'], ['arrivee', 'Arrivées', '5'], ['item', 'Coffres…', '6'], ['test', 'Tester', '7'], ['pont', 'Ponts', '8']];
-const ITEM_TYPES = [['coffre', 'Coffre'], ['pot', 'Pot'], ['buisson', 'Buisson'], ['panneau', 'Panneau'], ['fumee', 'Fumée']];
+const ITEM_TYPES = [['coffre', 'Coffre'], ['pot', 'Pot'], ['buisson', 'Buisson'], ['panneau', 'Panneau'], ['fumee', 'Fumée'], ['rocher', 'Rocher à exploser']];
+const ROCK_IMG = new Image(); ROCK_IMG.src = ROOT + 'assets/deco/secretrock.png'; // même image que dans le jeu (×1,3)
 // ---------- fumée de cheminée procédurale (cartoon) : jamais deux bouffées pareilles ----------
 // chaque bouffée = un nuage de 2 à 4 boules, blanc ombré lavande, contour doux ; elle naît petite,
 // gonfle en montant en se balançant, puis rétrécit et disparaît. o.taille (1 = normal), o.vent (-1 gauche … 1 droite)
@@ -242,7 +242,7 @@ async function removeModel(m) {
   renderLeft(); renderInsp(); autosave(); toast(`« ${m.nom} » retiré`);
 }
 async function loadLibrary() {
-  for (const [src, nom, cat] of REPO_MODELS) if (!REMOVED.has(src)) await addModel({ src, nom, cat, s: 0.5, fade: cat === 'Arbres' || cat === 'Bâtiments' });
+  for (const [src, nom, cat] of REPO_MODELS) if (!REMOVED.has(src)) await addModel({ src, nom, cat, s: 0.5, fade: false });
   try { const list = await fetch(ROOT + 'assets/cartes/objets/index.json', { cache: 'no-store' }).then(r => r.json()); for (const m of list) if (!REMOVED.has(m.src)) await addModel(Object.assign({}, m)); } catch (_) {}
   const local = await idbAll('models').catch(() => ({}));
   for (const k in local) { const m = local[k]; REMOVED.delete(k); await addModel(Object.assign({}, m, { url: URL.createObjectURL(m.blob), isNew: true })); }
@@ -271,7 +271,7 @@ function placeModel(m, wx, wy, e) {
   const w = m.img.width * m.s, h = m.img.height * m.s;
   let x = wx - w / 2, y = wy - m.base * m.s;
   if (snapOn(e)) { x = Math.round(x / TS) * TS; const by = Math.round((y + m.base * m.s) / TS) * TS; y = by - m.base * m.s; }
-  const o = { id: uid(), src: m.src, x: Math.round(x), y: Math.round(y), s: m.s, w: m.img.width, h: m.img.height, base: 0, poly: [], fade: !!m.fade, flip: false };
+  const o = { id: uid(), src: m.src, x: Math.round(x), y: Math.round(y), s: m.s, w: m.img.width, h: m.img.height, base: 0, poly: [], fade: false, flip: false };
   o.base = Math.round(o.y + m.base * m.s); o.poly = m.poly.map(([px, py]) => [Math.round(o.x + px * m.s), Math.round(o.y + py * m.s)]);
   if (m.lumiere) o.lumiere = Object.assign({}, m.lumiere, { x: Math.round(o.x + m.lumiere.x * m.s), y: Math.round(o.y + m.lumiere.y * m.s) });
   if (m.pied) { o.pied = m.pied.map(([px, py]) => [Math.round(o.x + px * m.s), Math.round(o.y + py * m.s)]); syncBase(o); }
@@ -327,7 +327,8 @@ function heroStep(dt) {
   hero.msg = '';
   for (const s of S.sorties) if (hero.x >= s.tx * TS && hero.x < (s.tx + s.tw) * TS && hero.y - 1 >= s.ty * TS && hero.y - 1 < (s.ty + s.th) * TS) hero.msg = `Sortie → ${s.vers || '?'} (${s.arrivee || 'départ'})`;
   for (const p of S.portes) if (Math.abs(hero.x - p.x) < 9 && Math.abs(hero.y - 6 - p.y) < 6 && dy < 0) hero.msg = `Porte → ${p.vers}${p.ferme ? ' (fermée)' : ''}`;
-  for (const o of S.objets) { if (!o.fade) { o._a = 1; continue; } const W = o.w * o.s, fy = footY(o, hero.x), behind = hero.y < fy && hero.x > o.x && hero.x < o.x + W && hero.y > o.y + 6 && hero.y - 26 < fy; o._a = (o._a ?? 1) + ((behind ? 0.45 : 1) - (o._a ?? 1)) * Math.min(1, dt * 10); }
+  for (const o of S.objets) { o._a = 1; continue; // (pas de transparence derrière les objets : le jeu ne fait pas ça)
+    if (!o.fade) { o._a = 1; continue; } const W = o.w * o.s, fy = footY(o, hero.x), behind = hero.y < fy && hero.x > o.x && hero.x < o.x + W && hero.y > o.y + 6 && hero.y - 26 < fy; o._a = (o._a ?? 1) + ((behind ? 0.45 : 1) - (o._a ?? 1)) * Math.min(1, dt * 10); }
 }
 
 // ---------- dessin ----------
@@ -380,7 +381,8 @@ function draw() {
   for (const s of S.sorties) { cx.fillStyle = 'rgba(255,225,74,.28)'; cx.fillRect(s.tx * TS, s.ty * TS, s.tw * TS, s.th * TS); cx.strokeStyle = '#ffe14a'; cx.lineWidth = lw * 2; cx.strokeRect(s.tx * TS, s.ty * TS, s.tw * TS, s.th * TS); label(`→ ${s.vers || '?'}`, s.tx * TS + 2, s.ty * TS + 2, '#ffe14a'); }
   for (const p of S.portes) { const w = (p.w || 3) * TS; cx.fillStyle = 'rgba(95,224,160,.35)'; cx.fillRect(p.x - 9, p.y - 4, 18, 8); cx.strokeStyle = '#5fe0a0'; cx.lineWidth = lw * 2; cx.strokeRect(p.x - 9, p.y - 4, 18, 8); cx.beginPath(); cx.moveTo(p.x, p.y + 6); cx.lineTo(p.x, p.y - 10); cx.lineTo(p.x - 4, p.y - 6); cx.moveTo(p.x, p.y - 10); cx.lineTo(p.x + 4, p.y - 6); cx.stroke(); label('⌂ ' + (p.vers || '?'), p.x - 9, p.y + 6, '#5fe0a0'); }
   for (const a of S.arrivees) { cx.fillStyle = '#c38bff'; cx.beginPath(); cx.arc(a.x, a.y, 4, 0, 7); cx.fill(); const v = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[a.dir || 'down']; cx.strokeStyle = '#c38bff'; cx.lineWidth = lw * 2; cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(a.x + v[0] * 10, a.y + v[1] * 10); cx.stroke(); label((a.nom === S.depart ? '★ ' : '') + (a.nom || '?'), a.x + 6, a.y - 4, '#c38bff'); }
-  if (!test) for (const it of S.items) { if (it.type === 'fumee') { cx.strokeStyle = '#dcd6ea'; cx.lineWidth = lw; cx.beginPath(); cx.arc(it.x, it.y, 3, 0, 7); cx.stroke(); continue; } const c = { coffre: '#ffb347', pot: '#c08050', buisson: '#5aa060', panneau: '#d8c39a' }[it.type]; cx.fillStyle = c; cx.fillRect(it.x - 6, it.y - 10, 12, 10); cx.strokeStyle = '#000'; cx.lineWidth = lw; cx.strokeRect(it.x - 6, it.y - 10, 12, 10); label(it.type, it.x - 6, it.y + 1, c); }
+  for (const it of S.items) if (it.type === 'rocher') { const k = it.taille || 1, w = ROCK_IMG.width * 1.3 * k, h = ROCK_IMG.height * 1.3 * k; if (ROCK_IMG.complete && ROCK_IMG.width) cx.drawImage(ROCK_IMG, it.x - w / 2, it.y - h + 2, w, h); else { cx.fillStyle = '#5a5468'; cx.fillRect(it.x - 15 * k, it.y - 28 * k, 30 * k, 28 * k); } if (!test) { cx.strokeStyle = '#ff7a3a'; cx.lineWidth = lw * 1.5; cx.setLineDash([3 * lw, 2 * lw]); cx.strokeRect(it.x - 15 * k, it.y - 14 * k, 30 * k, 14 * k); cx.setLineDash([]); label('💥 rocher', it.x - 15 * k, it.y + 2, '#ff9a5a'); } }
+  if (!test) for (const it of S.items) { if (it.type === 'rocher') continue; if (it.type === 'fumee') { cx.strokeStyle = '#dcd6ea'; cx.lineWidth = lw; cx.beginPath(); cx.arc(it.x, it.y, 3, 0, 7); cx.stroke(); continue; } const c = { coffre: '#ffb347', pot: '#c08050', buisson: '#5aa060', panneau: '#d8c39a' }[it.type]; cx.fillStyle = c; cx.fillRect(it.x - 6, it.y - 10, 12, 10); cx.strokeStyle = '#000'; cx.lineWidth = lw; cx.strokeRect(it.x - 6, it.y - 10, 12, 10); label(it.type, it.x - 6, it.y + 1, c); }
   // sélection
   if (sel && !test) {
     cx.strokeStyle = '#ffd45c'; cx.lineWidth = lw * 2;
@@ -552,10 +554,10 @@ const HINTS = {
   porte: 'Clique sur le seuil d\'une porte (le perso y entre en montant). Glisse pour ajuster, puis choisis l\'intérieur à droite.',
   sortie: 'Trace un rectangle là où le perso quitte la carte (bord, grotte, escalier…), puis choisis la destination.',
   arrivee: 'Clique pour poser un point d\'arrivée (là où le perso apparaît en venant d\'ailleurs). L\'étoile marque le départ par défaut.',
-  item: 'Choisis un type puis clique sur la carte. Fumée : clique sur le haut d\'une cheminée.',
+  item: 'Choisis un type puis clique sur la carte. Fumée : clique sur le haut d\'une cheminée. Rocher à exploser : clique au pied de l\'entrée à boucher (sur sa porte).',
   fumee: '',
   pont: 'Crée un pont avec ses 3 fichiers bridge_up, bridge_down_BG et bridge_down_FG (choisis-les ensemble ou glisse-les sur la carte), place-le sur la rivière, puis trace la zone qui devient praticable quand il est ouvert (Maj + glisser, ou le bouton à gauche).',
-  test: 'Flèches ou ZQSD pour marcher. Clique pour téléporter le perso. Les toits et feuillages s\'effacent quand tu passes derrière.',
+  test: 'Flèches ou ZQSD pour marcher. Clique pour téléporter le perso. Les rochers à exploser sont dessinés ici ; dans le jeu ils bloquent le passage jusqu\'au pétard.',
 };
 function renderLeft() {
   $('modes').innerHTML = '';
@@ -625,7 +627,6 @@ function renderInsp() {
       (isSign ? `<div class="sect">Texte de la pancarte</div>` + fld('Ce qu\'on lit en s\'approchant (ligne vide = bulle suivante)', txt) : '') +
       `<div class="row">${fld('X', `<input id="fX" type="number" value="${o.x}">`)}${fld('Y', `<input id="fY" type="number" value="${o.y}">`)}</div>` +
       fld('Ligne de pied (y du point le plus bas)', `<input id="fBase" type="number" value="${o.base}">`) + `<p class="small">${piedOf(o).length} points. Clique un « + » bleu pour ajouter un point, Alt+clic sur un carré bleu pour le retirer. Le carré bleu à droite monte ou descend toute la ligne.</p><div class="row"><button class="btn" id="bFlat">Ligne droite</button></div>` +
-      `<label class="chk"><input type="checkbox" id="fFade"${o.fade ? ' checked' : ''}> Transparent quand on passe derrière</label>` +
       `<div class="row"><button class="btn" id="bFlip">Miroir (F)</button><button class="btn" id="bDup">Dupliquer</button><button class="btn dan" id="bDel">Supprimer</button></div>` +
       `<div class="sect">Collision</div><p class="small">${o.poly.length} points. Clique un « + » au milieu d\'un bord pour ajouter un point et place-le en glissant · Alt+clic (ou clic droit) sur un point : le retirer. Autant de points que tu veux.</p>` +
       `<div class="row"><button class="btn" id="bBox">Boîte au pied</button><button class="btn" id="bNone">Aucune</button><button class="btn" id="bModel">Reprendre le modèle</button></div>` +
@@ -633,10 +634,9 @@ function renderInsp() {
       (isSign ? '' : `<details><summary class="small" style="cursor:pointer;margin:10px 0 4px">Ajouter un texte (rend l'objet lisible comme une pancarte)</summary>${txt}</details>`) +
       `<div class="sect">Lumière</div>` + (o.lumiere ? `<div class="row">${fld('Couleur', `<input id="fLc" type="color" value="${o.lumiere.c}">`)}${fld('Rayon', `<input id="fLr" type="number" min="8" max="200" step="2" value="${o.lumiere.r}">`)}</div><label class="chk"><input type="checkbox" id="fLf"${o.lumiere.flick ? ' checked' : ''}> Scintillement aléatoire</label><div class="row"><button class="btn" id="bLc0">Jaune</button><button class="btn dan" id="bLoff">Retirer la lumière</button></div><p class="small">Tire le losange coloré pour placer la flamme. La lumière se voit la nuit dans le jeu (et en mode Tester).</p>` : `<div class="row"><button class="btn" id="bLon">+ Ajouter une lumière</button></div>`) +
       `<div class="sect">Visuel</div><div class="row"><button class="btn" id="bVis">Mettre à jour le visuel…</button></div><p class="small">Remplace l'image de « ${esc(m ? m.nom : '')} » partout sur la carte ; pied et collision suivent.</p>` +
-      `<div class="row"><button class="btn" id="bSave">Enregistrer comme modèle</button></div><p class="small">Pied, collision et transparence deviennent la règle pour les prochains « ${esc(m ? m.nom : '')} ».</p>`;
+      `<div class="row"><button class="btn" id="bSave">Enregistrer comme modèle</button></div><p class="small">Pied et collision deviennent la règle pour les prochains « ${esc(m ? m.nom : '')} ».</p>`;
     const num = (id, fn) => { bindCommit(id); bind(id, v => { fn(+v); }); };
     num('fX', v => moveObj(o, v - o.x, 0)); num('fY', v => moveObj(o, 0, v - o.y)); num('fBase', v => { const dy = v - o.base; if (o.pied) o.pied = o.pied.map(([x, y]) => [x, y + dy]); o.base = v; });
-    bind('fFade', v => { commit(); o.fade = v; }, 'change');
     $('bFlip').onclick = () => { commit(); flipObj(o); renderInsp(); };
     $('bDup').onclick = () => { commit(); const c = JSON.parse(JSON.stringify(o)); c.id = uid(); moveObj(c, TS, TS); S.objets.push(c); sel = { k: 'obj', o: c }; renderInsp(); };
     $('bFlat').onclick = () => { commit(); o.pied = null; renderInsp(); };
@@ -653,7 +653,7 @@ function renderInsp() {
     return;
   }
   if (sel.k === 'porte') {
-    I.innerHTML = `<div class="sect">Porte</div>` + fld('Intérieur', `<input id="fVers" list="dlInt" value="${esc(o.vers)}"><datalist id="dlInt">${INTERIEURS.map(i => `<option value="${i}">`).join('')}</datalist>`) +
+    I.innerHTML = `<div class="sect">Porte</div>` + fld('Intérieur, donjon (cave, bois…) ou grotte (grotte_…)', `<input id="fVers" list="dlInt" value="${esc(o.vers)}"><datalist id="dlInt">${INTERIEURS.map(i => `<option value="${i}">`).join('')}</datalist>`) +
       fld('Message si fermée (vide = ouverte)', `<textarea id="fFerme">${esc(o.ferme)}</textarea>`) +
       `<div class="row">${fld('X', `<input id="fX" type="number" value="${o.x}">`)}${fld('Y', `<input id="fY" type="number" value="${o.y}">`)}</div><p class="small">Le perso entre en montant sur le seuil ; il ressort juste en dessous.</p><div class="row"><button class="btn dan" id="bDel">Supprimer</button></div>`;
     bindCommit('fVers'); bind('fVers', v => { o.vers = v.trim(); }); bindCommit('fFerme'); bind('fFerme', v => { o.ferme = v; });
@@ -704,6 +704,7 @@ function renderInsp() {
     let h = `<div class="sect">${esc(ITEM_TYPES.find(t => t[0] === o.type)[1])}</div>`;
     if (o.type === 'coffre') h += fld('Drapeau (unique)', `<input id="fId2" value="${esc(o.id)}">`) + fld('Contenu (id d\'objet du jeu)', `<input id="fCont" value="${esc(o.contenu)}" placeholder="money, piece_coeur, cle…">`);
     if (o.type === 'panneau') h += fld('Texte', `<textarea id="fTxt">${esc(o.texte)}</textarea>`);
+    if (o.type === 'rocher') { const d = S.portes.filter(p => /^grotte_|^[a-z]/.test(p.vers || '')).map(p => [p, Math.hypot(p.x - o.x, p.y - o.y)]).sort((a, b) => a[1] - b[1])[0]; h += `<p class="small">Bloque le passage. Dans le jeu, Lumi fait scintiller la fissure et un pétard le fait sauter pour de bon : il disparaît et laisse voir ce qui est peint dessous (l'entrée d'une grotte, un passage…).</p><p class="small">${d && d[1] < 64 ? `Il bouche la porte vers <b>${esc(d[0].vers)}</b>.` : 'Pose-le sur une porte (vers grotte_…) pour en boucher l\'entrée, ou n\'importe où pour fermer un passage.'}</p>` + fld('Taille', `<input id="fFt" type="range" min="0.6" max="2.5" step="0.05" value="${o.taille || 1}">`); }
     if (o.type === 'fumee') h += `<p class="small">Pose le point sur le haut de la cheminée. Chaque bouffée est tirée au hasard : jamais deux pareilles.</p>` + fld('Taille', `<input id="fFt" type="range" min="0.4" max="2" step="0.05" value="${o.taille || 1}">`) + fld('Maison (pas de fumée quand elle est fermée / vide)', `<select id="fFm"><option value="">— toujours —</option>${[...new Set(S.portes.map(p => p.vers).filter(Boolean))].map(v => `<option${o.maison === v ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`) + fld('Vent (gauche ← → droite)', `<input id="fFv" type="range" min="-1" max="1" step="0.1" value="${o.vent || 0}">`);
     h += `<div class="row">${fld('X', `<input id="fX" type="number" value="${o.x}">`)}${fld('Y', `<input id="fY" type="number" value="${o.y}">`)}</div><div class="row"><button class="btn dan" id="bDel">Supprimer</button></div>`;
     I.innerHTML = h;
@@ -711,8 +712,8 @@ function renderInsp() {
     bind('fX', v => { o.x = +v; }); bind('fY', v => { o.y = +v; }); $('bDel').onclick = delSel;
   }
 }
-function modelInsp(m) { return fld('Échelle', `<select id="mS"><option value="0.5"${m.s === 0.5 ? ' selected' : ''}>×2 (cartes peintes)</option><option value="1"${m.s === 1 ? ' selected' : ''}>×1</option><option value="0.25"${m.s === 0.25 ? ' selected' : ''}>×4</option></select>`) + `<label class="chk"><input type="checkbox" id="mFade"${m.fade ? ' checked' : ''}> Transparent derrière</label>`; }
-function bindModel(m) { bind('mS', v => { m.s = +v; if (m.isNew) idbPut('models', m.src, modelRecord(m)); }, 'change'); bind('mFade', v => { m.fade = v; if (m.isNew) idbPut('models', m.src, modelRecord(m)); }, 'change'); }
+function modelInsp(m) { return fld('Échelle', `<select id="mS"><option value="0.5"${m.s === 0.5 ? ' selected' : ''}>×2 (cartes peintes)</option><option value="1"${m.s === 1 ? ' selected' : ''}>×1</option><option value="0.25"${m.s === 0.25 ? ' selected' : ''}>×4</option></select>`); }
+function bindModel(m) { bind('mS', v => { m.s = +v; if (m.isNew) idbPut('models', m.src, modelRecord(m)); }, 'change'); }
 function checks() {
   const w = [];
   S.ponts.forEach((p, i) => { if (!p.zone) w.push(`Pont ${i + 1} : zone praticable à tracer.`); });
@@ -731,7 +732,7 @@ $('fileImp').onchange = e => { const f = [...e.target.files]; e.target.value = '
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'objet';
 function modelRecord(m) { return { src: m.src, nom: m.nom, cat: m.cat, s: m.s, base: m.base, poly: m.poly, lumiere: m.lumiere || null, pied: m.pied || null, fade: m.fade, blob: m.blob }; }
 $('impGo').onclick = async () => {
-  const cat = $('impCat').value, s = +$('impScale').value, fade = $('impFade').checked; let last = null;
+  const cat = $('impCat').value, s = +$('impScale').value, fade = false; let last = null;
   for (const f of impFiles) {
     let name = slug(f.name), src = `assets/cartes/objets/${name}.png`, n = 2; while (MODELS.has(src)) src = `assets/cartes/objets/${name}_${n++}.png`;
     const blob = f.type === 'image/png' ? f : await toPng(f);
@@ -866,7 +867,7 @@ $('bExport').onclick = async () => {
   if (!S) return toast('Aucune carte');
   if (!fondBlob) return toast('Charge d\'abord un fond');
   const z = new JSZip(), base = `assets/cartes/${S.id}/`, C = JSON.parse(JSON.stringify(S));
-  C.fond = 'fond.png'; for (const o of C.objets || []) delete o._a; for (const s of C.sorties || []) delete s.ancien;
+  C.fond = 'fond.png'; for (const o of C.objets || []) { delete o._a; o.fade = false; } for (const s of C.sorties || []) delete s.ancien;
   z.file(base + 'carte.json', JSON.stringify(C, null, 1));
   z.file(base + 'fond.png', fondBlob);
   // bibliothèque partagée : modèles nouveaux ou retouchés
@@ -875,7 +876,7 @@ $('bExport').onclick = async () => {
   for (const m of MODELS.values()) {
     if (!(m.isNew || m.edited)) continue;
     if (m.isNew && m.blob) z.file(m.src, m.blob);
-    const rec = { src: m.src, nom: m.nom, cat: m.cat, s: m.s, base: m.base, poly: m.poly, lumiere: m.lumiere || undefined, pied: m.pied || undefined, fade: !!m.fade }, i = lib.findIndex(x => x.src === m.src);
+    const rec = { src: m.src, nom: m.nom, cat: m.cat, s: m.s, base: m.base, poly: m.poly, lumiere: m.lumiere || undefined, pied: m.pied || undefined, fade: false }, i = lib.findIndex(x => x.src === m.src);
     if (i >= 0) lib[i] = rec; else lib.push(rec);
   }
   z.file('assets/cartes/objets/index.json', JSON.stringify(lib, null, 1));
