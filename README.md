@@ -27,6 +27,7 @@ PWA jouable en paysage sur mobile, ordinateur et manette.
 - **Donjon 6, le Château de Minuit** (défilé au sud-ouest du lac, éboulement à faire sauter) : 4 × 3 salles, horloges qui figent la salle, une aile par outil pour les cinq sceaux, le Chevalier Minuit (Papa ensorcelé), le Roi Minuit en 3 phases, le lever du soleil, le retour au camping et le générique.
 
 ## Version 8 : la grande mise à jour
+- **8.42.1** : Forêt, fumée sur les cheminées du bûcheron et de l'herboriste ; les éléments posés dans l'atelier ne sont plus déplacés par la remise à l'échelle.
 - **8.42.0** : nouvelle carte peinte de l'Orée du bois (atelier) : sorties vers Bourg-Luciole et la Forêt, arrivées des deux côtés, pancarte du carrefour ; Margot, cueillettes et lucioles perdues remises à l'échelle.
 - **8.41.0** : nouvelle carte peinte de la Forêt (atelier) : porte du Bois des murmures, maisons du bûcheron et de l'herboriste, sortie vers l'Orée ; l'ancien contenu (borne de voyage, champignons, animaux, cueillettes, souche de la hache) remis à l'échelle sans rien empiler.
 - **8.40.0** : menu debug, pages « Toutes les zones » (les 32 cartes du jeu) et « Intérieurs » (les 17 maisons), liste qui défile.

@@ -238,6 +238,7 @@ function carteArea(C, old) {
     for (const o of C.objets || []) this.ents.push(new CarteObj(o));
     for (const o of C.objets || []) if (o.texte) this.ents.push(Object.assign(new Sign(o.x + o.w * o.s / 2, o.base, o.texte.split(/\n\s*\n/).map(t => ({ text: t.trim() })).filter(l => l.text)), { ghost: true, carteSign: true })); // pancarte de l'atelier : on lit son texte
 
+    const nItems = this.ents.length;
     for (const it of C.items || []) {
       if (it.type === 'coffre') this.ents.push(new Chest(it.x, it.y, { flag: it.id || ('c_' + C.id + '_' + it.x + '_' + it.y), give: it.contenu || 'money' }));
       else if (it.type === 'pot') this.ents.push(new Pot(it.x, it.y));
@@ -245,6 +246,7 @@ function carteArea(C, old) {
       else if (it.type === 'fumee') { const F = Object.assign(new Fumee(it.x, it.y, it), { y: 1e9 - 5 }), h = it.maison && this.houses.find(h => h.id === it.maison); if (h && h.o.locked) F.on = () => !h.o.locked(); if (F.on && !F.on()) F.puffs = []; this.ents.push(F); } // au-dessus des toits ; pas de fumée dans une maison vide (fermée)
       else if (it.type === 'panneau') this.ents.push(new Sign(it.x, it.y, [{ text: it.texte || '…' }], it.style));
     }
+    for (let i = nItems; i < this.ents.length; i++) this.ents[i].carteItem = true; // posés dans l'atelier : déjà à la bonne place
   };
   return A;
 }
@@ -318,7 +320,7 @@ function carteRecaleForet(A, C) {
     if (e instanceof Bush && ++bushes > 6) continue;                        // quelques buissons seulement sur le décor peint
     if (typeof Relay !== 'undefined' && e instanceof Relay) { e.x = 232; e.y = 188; keep.push(e); continue; }   // la borne de voyage, dans la clairière
     if (e instanceof Sign && !e.carteSign && /Bois des murmures/.test(JSON.stringify(e.lines || ''))) { e.x = 390; e.y = 112; e.ghost = true; keep.push(e); continue; } // la pancarte peinte devant l'entrée du Bois
-    if (!e.ghost && !e.isHouse && !(e instanceof CarteObj)) {
+    if (!e.ghost && !e.isHouse && !(e instanceof CarteObj) && !e.carteItem) {
       const [x, y] = carteSpot(A, e.x * kx, e.y * ky, keep); // case libre la plus proche, sans empiler deux choses
       e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; }
     }
@@ -332,7 +334,7 @@ function carteRecaleOree(A, C) {
   const keep = [], kx = A.cols / 40, ky = A.rows / 30;
   for (const e of A.ents) {
     if (e instanceof Sign && !e.carteSign) continue;                       // la pancarte est peinte : sans texte, on n'en pose pas d'autre
-    if (!e.ghost && !e.isHouse && !(e instanceof CarteObj)) { const [x, y] = carteSpot(A, e.x * kx, e.y * ky, keep); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
+    if (!e.ghost && !e.isHouse && !(e instanceof CarteObj) && !e.carteItem) { const [x, y] = carteSpot(A, e.x * kx, e.y * ky, keep); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
     keep.push(e);
   }
   A.ents = keep;

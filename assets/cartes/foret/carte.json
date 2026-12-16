@@ -578,7 +578,20 @@
    "dir": "left"
   }
  ],
- "items": [],
+ "items": [
+  {
+   "type": "fumee",
+   "x": 94,
+   "y": 187,
+   "maison": "bucheron"
+  },
+  {
+   "type": "fumee",
+   "x": 569,
+   "y": 65,
+   "maison": "herboriste"
+  }
+ ],
  "depart": "",
  "fond": "fond.png"
 }
