@@ -1462,5 +1462,135 @@
    "flick": true
   },
   "fade": true
+ },
+ {
+  "src": "assets/cartes/objets/maison_montagne.png",
+  "nom": "maison_montagne",
+  "cat": "Bâtiments",
+  "s": 0.5,
+  "base": 359,
+  "poly": [
+   [
+    72,
+    323
+   ],
+   [
+    254,
+    323
+   ],
+   [
+    254,
+    363
+   ],
+   [
+    72,
+    363
+   ]
+  ],
+  "fade": false
+ },
+ {
+  "src": "assets/cartes/objets/rochers.png",
+  "nom": "rochers",
+  "cat": "Rochers",
+  "s": 0.5,
+  "base": 325,
+  "poly": [
+   [
+    101,
+    289
+   ],
+   [
+    360,
+    289
+   ],
+   [
+    360,
+    329
+   ],
+   [
+    101,
+    329
+   ]
+  ],
+  "fade": false
+ },
+ {
+  "src": "assets/cartes/objets/rochers2.png",
+  "nom": "rochers2",
+  "cat": "Rochers",
+  "s": 0.5,
+  "base": 295,
+  "poly": [
+   [
+    73,
+    259
+   ],
+   [
+    260,
+    259
+   ],
+   [
+    260,
+    299
+   ],
+   [
+    73,
+    299
+   ]
+  ],
+  "fade": false
+ },
+ {
+  "src": "assets/cartes/objets/rocher_boom.png",
+  "nom": "rocher_boom",
+  "cat": "Rochers",
+  "s": 0.5,
+  "base": 206,
+  "poly": [
+   [
+    44,
+    170
+   ],
+   [
+    156,
+    170
+   ],
+   [
+    156,
+    210
+   ],
+   [
+    44,
+    210
+   ]
+  ],
+  "fade": false
+ },
+ {
+  "src": "assets/cartes/objets/rocher_boom_2.png",
+  "nom": "rocher_boom",
+  "cat": "Rochers",
+  "s": 0.5,
+  "base": 206,
+  "poly": [
+   [
+    44,
+    170
+   ],
+   [
+    156,
+    170
+   ],
+   [
+    156,
+    210
+   ],
+   [
+    44,
+    210
+   ]
+  ],
+  "fade": false
  }
 ]

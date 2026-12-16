@@ -30,7 +30,7 @@ function carteFootY(o, x) {
 const hexRgba = h => { const c = (h || '#ffd27a').replace('#', ''); return `rgba(${parseInt(c.slice(0, 2), 16)},${parseInt(c.slice(2, 4), 16)},${parseInt(c.slice(4, 6), 16)},`; };
 // rocher à exploser posé dans l'atelier : il bouche le passage, un pétard le fait sauter (pour de bon), il disparaît
 class CarteRock extends SecretRock {
-  constructor(x, y, flag, k = 1, img, s = 0.5) { super(x, y, null); this.flag = flag; this.k = k; this.img = img; this.s = s; const im = img && IMG['cobj_' + img]; this.w = im ? Math.round(im.width * s * k * 0.85) : 30 * k; this.h = 14 * k; this.blastR = Math.max(30 * k, this.w / 2 + 12); } // image importée dans l'atelier, sinon le rocher fendu
+  constructor(x, y, flag, k = 1, img, s = 0.5) { super(x, y, null); this.flag = flag; this.k = k; this.img = img; this.s = s; const im = img && IMG['cobj_' + img]; this.w = im ? Math.round(im.width * s * k * 0.85) : 30 * k; this.h = im ? Math.max(14 * k, Math.round(im.height * s * k * 0.35)) : 14 * k; this.blastR = Math.max(30 * k, this.w / 2 + 12); } // image importée dans l'atelier, sinon le rocher fendu
   update(dt) { this.t += dt; }
   draw() {
     if (this.open) return;
@@ -265,7 +265,7 @@ function carteArea(C, old) {
       else if (it.type === 'pot') this.ents.push(new Pot(it.x, it.y));
       else if (it.type === 'buisson') this.ents.push(new Bush(it.x, it.y));
       else if (it.type === 'fumee') { const F = Object.assign(new Fumee(it.x, it.y, it), { y: 1e9 - 5 }), h = it.maison && this.houses.find(h => h.id === it.maison); if (h && h.o.locked) F.on = () => !h.o.locked(); if (F.on && !F.on()) F.puffs = []; this.ents.push(F); } // au-dessus des toits ; pas de fumée dans une maison vide (fermée)
-      else if (it.type === 'rocher') { const d = (C.portes || []).filter(p => /^grotte_/.test(p.vers)).sort((a, b) => Math.hypot(a.x - it.x, a.y - it.y) - Math.hypot(b.x - it.x, b.y - it.y))[0], near = d && Math.hypot(d.x - it.x, d.y - it.y) < 64; this.ents.push(new CarteRock(it.x, it.y, near ? 'open_' + d.vers : 'rocher_' + C.id + '_' + it.x + '_' + it.y, it.taille || 1, it.img, it.s)); }
+      else if (it.type === 'rocher') { const d = (C.portes || []).filter(p => /^grotte_/.test(p.vers)).sort((a, b) => Math.hypot(a.x - it.x, a.y - it.y) - Math.hypot(b.x - it.x, b.y - it.y))[0], near = d && Math.hypot(d.x - it.x, d.y - it.y) < 120; this.ents.push(new CarteRock(it.x, it.y, near ? 'open_' + d.vers : 'rocher_' + C.id + '_' + it.x + '_' + it.y, it.taille || 1, it.img, it.s)); }
       else if (it.type === 'panneau') this.ents.push(new Sign(it.x, it.y, [{ text: it.texte || '…' }], it.style));
     }
     for (let i = nItems; i < this.ents.length; i++) this.ents[i].carteItem = true; // posés dans l'atelier : déjà à la bonne place
@@ -281,6 +281,8 @@ function carteRecale(A, C) {
   if (C.id === 'dunes') carteRecaleDunes(A, C);
   if (C.id === 'foret') carteRecaleForet(A, C);
   if (C.id === 'oree') carteRecaleOree(A, C);
+  if (C.id === 'montagne') { carteRemap(A, 64, 48, e => e instanceof Entrance || (e instanceof Decor && e.kind === 'rocks')); carteMontagne(A); }
+  if (C.id === 'col') carteRemap(A, 40, 30);
   const signs = (C.objets || []).filter(o => /pancarte|panneau|sign/i.test(o.src) && !o.texte), told = (C.objets || []).filter(o => o.texte);
   if ((C.objets || []).some(o => o.lumiere)) A.ents = A.ents.filter(e => !(typeof LightSpot !== 'undefined' && e instanceof LightSpot)); // les lanternes posées remplacent les lumières invisibles de l'ancienne carte
   for (const e of A.ents) {
@@ -334,6 +336,26 @@ function carteSpot(A, x, y, taken) {
     if (!taken.some(q => !q.isHouse && !(q instanceof CarteObj) && Math.hypot(q.x - px, q.y - py) < 14)) return [px, py];
   }
   return carteFree(A, x, y);
+}
+// zone refaite dans l'atelier à une autre taille : ce que posait l'ancienne carte (bêtes, cueillettes, PNJ, borne de voyage…) est ramené à l'échelle sur des cases libres
+function carteRemap(A, oldCols, oldRows, drop = () => false) {
+  const keep = [], kx = A.cols / oldCols, ky = A.rows / oldRows;
+  for (const e of A.ents) {
+    if (drop(e)) continue;
+    if (!e.ghost && !e.isHouse && !(e instanceof CarteObj) && !e.carteItem && !(e instanceof CarteRock) && !(e instanceof CaveDoor)) { const [x, y] = carteSpot(A, e.x * kx, e.y * ky, keep); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
+    keep.push(e);
+  }
+  A.ents = keep;
+  const rl = typeof Relay !== 'undefined' && keep.find(e => e instanceof Relay); // le voyage rapide arrive à côté de la borne
+  if (rl && typeof RELAYS !== 'undefined') for (const k of Object.keys(RELAYS)) if (RELAYS[k].area === A.id) RELAYS[k].pos = () => ({ x: rl.x, y: rl.y + 22, dir: 'down' });
+}
+// la Montagne peinte : la grille ferme la galerie de la mine, son levier est sur l'îlot de l'étang (frisbee ou grappin), la pancarte sur la rive
+function carteMontagne(A) {
+  for (const e of A.ents) {
+    if (typeof IronGate !== 'undefined' && e instanceof IronGate && e.o.flag === 'minesOpen') { e.x = 576; e.y = 190; e.w = 96; e.o = Object.assign({}, e.o, { w: 96 }); }
+    if (typeof GateLever !== 'undefined' && e instanceof GateLever) { e.x = 928; e.y = 314; }
+    if (e instanceof Sign && /Levier de la grille/.test(JSON.stringify(e.lines || ''))) { e.x = 776; e.y = 316; }
+  }
 }
 // la Forêt refaite dans l'atelier (42 x 24 cases au lieu de 64 x 48) : l'ancien décor est ramené à l'échelle, l'entrée du Bois devient la porte peinte
 function carteRecaleForet(A, C) {
