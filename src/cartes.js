@@ -357,7 +357,10 @@ function carteMontagne(A) {
     if (typeof IronGate !== 'undefined' && e instanceof IronGate && e.o.flag === 'minesOpen') { e.x = 288; e.y = 95; e.w = 32; e.o = Object.assign({}, e.o, { w: 32 }); }
     if (typeof GateLever !== 'undefined' && e instanceof GateLever) { e.x = 464; e.y = 156; }
     if (e instanceof Sign && /Levier de la grille/.test(JSON.stringify(e.lines || ''))) { e.x = 388; e.y = 158; }
+    if (typeof Relay !== 'undefined' && e instanceof Relay) { e.x = 266; e.y = 280; if (typeof RELAYS !== 'undefined' && RELAYS.montagne) RELAYS.montagne.pos = () => ({ x: 266, y: 302, dir: 'down' }); } // la borne : au carrefour, sous le chemin
   }
+  const rl = A.ents.find(e => typeof Relay !== 'undefined' && e instanceof Relay);
+  if (rl) for (const e of A.ents) if (e !== rl && !e.isHouse && !e.ghost && !(e instanceof CarteObj) && !e.carteItem && Math.hypot(e.x - rl.x, e.y - rl.y) < 28) { const [x, y] = carteSpot(A, e.x + 40, e.y + 24, A.ents.filter(q => q !== e), [{ x: rl.x, y: rl.y, r: 32 }]); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
 }
 // la Forêt refaite dans l'atelier (42 x 24 cases au lieu de 64 x 48) : l'ancien décor est ramené à l'échelle, l'entrée du Bois devient la porte peinte
 function carteRecaleForet(A, C) {
