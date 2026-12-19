@@ -4,6 +4,25 @@ const DARK_K = 0.62; // < 1 : nuit moins sombre partout (1 = l'obscurité d'orig
 const NIGHT = 0.40;  // un seul niveau de nuit pour tout le jeu (seules les lumières locales varient)
 // après la victoire finale : plein jour dehors, intérieurs éclairés, souterrains toujours dans la pénombre
 const nightLevel = A => !SAVE.boss6 ? (A.carteDark != null ? A.carteDark : NIGHT) : A.rooms || A.secret || /^phare/.test(A.id) ? NIGHT : A.interior ? 0.15 : 0.05;
+// ---------- monstres tués : la zone reste nettoyée ----------
+// Dehors par zone, en donjon par salle : un ennemi tué ne revient pas si l'on repasse dans les 5 min de jeu après être parti.
+// Chaque ennemi est reconnu par son ordre d'apparition dans sa zone (ou sa salle). Les boss et mini-boss ont leurs propres règles.
+const Kills = {
+  DELAY: 300, dead: {}, left: {},
+  scope(A, room) { return A.rooms ? A.id + '#' + (room || 0) : A.id; },
+  leave(A, room) { const t = G.t; if (A.rooms) this.left[this.scope(A, room)] = t; this.left[A.id] = t; },
+  tag(A, room) {
+    const n = {}, t = G.t;
+    A.ents = A.ents.filter(e => {
+      if (!e.isEnemy || e.isBoss || e.killKey || (room != null && e.room !== room) || (typeof MINI_BOSSES !== 'undefined' && MINI_BOSSES.has(e.constructor.name))) return true;
+      const sc = this.scope(A, e.room), c = sc + (e.respawn ? ':r' : ':f'); n[c] = (n[c] || 0) + 1; e.killKey = c + n[c];
+      if (!this.dead[e.killKey]) return true;
+      const left = A.rooms ? this.left[sc] : this.left[A.id];
+      if (left != null && t - left >= this.DELAY) { delete this.dead[e.killKey]; return true; } // parti depuis longtemps : il revient
+      return false;
+    });
+  },
+};
 const G = {
   state: 'boot', t: 0, areas: {}, area: null, player: null, parts: new Parts(),
   cam: { x: 0, y: 0 }, shake: 0, hitstop: 0, dialog: null, fade: null, slide: null, room: 0,
@@ -48,10 +67,12 @@ const G = {
   enter(id, pos, fresh) {
     if (id === 'royaume' && this.area && this.area.id !== 'royaume' && !(this.area.id || '').startsWith('in_')) Market.roll();
     if (this.area && this.area.id !== id) Gerard.leave(this.area.id); // Gérard change de région quand on quitte la sienne
+    if (this.area) Kills.leave(this.area, this.room);
     this.area = this.areas[id]; this.area.arenaOn = null;
     this.room = this.area.rooms ? this.roomOf(pos.x, pos.y) : 0;
     this.area.spawn(); worldSpawn(this.area); if (this.area.afterSpawn) this.area.afterSpawn();
     if (this.area.zone) { spawnResources(this.area); peddlerSpawn(this.area); } // cueillette, minerai, colporteur
+    Kills.tag(this.area);
     const hp = this.player && !fresh ? this.player.hp : SAVE.maxHp;
     this.player = new Player(pos.x, pos.y, pos.dir); this.player.hp = Math.max(1, hp);
     Lumi.reset(this.player);
@@ -342,6 +363,7 @@ const G = {
       if (this.freezeT > 0 && ((e.isEnemy && !e.noFreeze) || e.isTrap || e.isOrb)) continue;
       e.update(dt, this);
     }
+    for (const e of A.ents) if (e.dead && e.killKey) Kills.dead[e.killKey] = true; // tué : il ne revient pas tout de suite
     A.ents = A.ents.filter(e => !e.dead);
     this.checkArena();
     if (A.update) A.update(this, dt);
@@ -361,14 +383,14 @@ const G = {
     P.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up'; P.vx = P.vy = 0; P.atk = 0; P.roll = 0;
     this.room = to; this.state = 'slide'; this.area.arenaOn = null;
     this.area.ents = this.area.ents.filter(e => !e.isOrb && !e.isShot);
-    spawnRoom(this.area, to);
+    Kills.leave(this.area, from); spawnRoom(this.area, to); Kills.tag(this.area, to);
   },
   updateSlide(dt) {
     const s = this.slide; s.t += dt; const k = clamp(s.t / 0.6, 0, 1), e = k * k * (3 - 2 * k);
     this.cam.x = lerp(s.cx0, s.cx1, e); this.cam.y = lerp(s.cy0, s.cy1, e);
     const P = this.player; P.x = s.px + s.dx * 44 * e; P.y = s.py + s.dy * 44 * e; P.moving = true; P.anim += dt;
     if (SAVE.met_lumi) Lumi.update(dt, P);
-    if (k >= 1) { this.slide = null; this.state = 'play'; spawnRoom(this.area, s.from); this.visit(); persist(); }
+    if (k >= 1) { this.slide = null; this.state = 'play'; spawnRoom(this.area, s.from); Kills.tag(this.area, s.from); this.visit(); persist(); }
   },
   updateFade(dt) {
     const f = this.fade; f.t += dt * 3;

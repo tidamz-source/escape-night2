@@ -27,6 +27,7 @@ PWA jouable en paysage sur mobile, ordinateur et manette.
 - **Donjon 6, le Château de Minuit** (défilé au sud-ouest du lac, éboulement à faire sauter) : 4 × 3 salles, horloges qui figent la salle, une aile par outil pour les cinq sceaux, le Chevalier Minuit (Papa ensorcelé), le Roi Minuit en 3 phases, le lever du soleil, le retour au camping et le générique.
 
 ## Version 8 : la grande mise à jour
+- **8.46.0** : Bourg-Luciole, la rivière est fermée partout (on ne passe plus sur la rive gauche sans abattre le pont-levis), et les poules ne traversent plus ni l'eau ni le pont ; nouvelle règle : un monstre tué ne réapparaît pas si l'on revient dans les 5 minutes de jeu après être parti (par zone dehors, par salle en donjon ; boss et mini-boss à part).
 - **8.45.0** : intérieurs peints de la grotte secrète des Collines et de la cache des gnomes (atelier) : la sortie ramène devant l'entrée par où l'on est venu ; coffres, pots et stèle remis à l'échelle.
 - **8.44.3** : Forêt, la borne de voyage déplacée au bout du chemin sud (le voyage rapide arrive juste devant).
 - **8.44.2** : Montagne, la borne de voyage déplacée au carrefour des chemins (le voyage rapide arrive à côté).

@@ -121,7 +121,8 @@ class Chicken { // une poule échappée : elle file quand on approche ; on l'att
     if (d < 70) { const a = Math.atan2(this.y - P.y, this.x - P.x) + rand(-0.6, 0.6); this.vx = Math.cos(a) * 62; this.vy = Math.sin(a) * 62; if (Math.random() < dt * 3) SFX.cluck(); }
     else if (this.st <= 0) { this.st = rand(0.6, 1.6); const a = rand(0, 6.28), s = Math.random() < 0.4 ? 0 : 20; this.vx = Math.cos(a) * s; this.vy = Math.sin(a) * s; }
     if (this.vx) this.face = Math.sign(this.vx);
-    const h1 = moveEnt(G.area, this, this.vx * dt, 0, { noExit: true }), h2 = moveEnt(G.area, this, 0, this.vy * dt, { noExit: true }); if (h1 || h2) this.st = 0;
+    const ox = this.x, oy = this.y, h1 = moveEnt(G.area, this, this.vx * dt, 0, { noExit: true }), h2 = moveEnt(G.area, this, 0, this.vy * dt, { noExit: true }); if (h1 || h2) this.st = 0;
+    if (G.area.tile(Math.floor(this.x / TS), Math.floor(this.y / TS)) === 'b') { this.x = ox; this.y = oy; this.st = 0; } // pas sur le pont : elles restent de leur côté
     if (rectHit({ x: this.x - 6, y: this.y - 9, w: 12, h: 11 }, P.body())) { this.dead = true; SAVE['poule' + this.i] = true; Quests.add('poules'); SFX.cluck(); G.parts.burst(this.x, this.y - 6, 10, { c: ['#fff', '#f0e8d8', '#ffcf3a'], life: 0.5, r: 1.5, up: 30, g: 120 }); }
   }
   draw() {
