@@ -24,6 +24,12 @@ const Kills = {
   },
 };
 const G = {
+  // fond peint d'une carte de l'atelier absent (téléchargement raté, mémoire du téléphone purgée) : on le redemande
+  paintMissing() {
+    const A = this.view === 'world' && this.area; if (!A || !A.paintSrc || IMG[A.paint]) return false;
+    if (!this.paintRetry || this.t - this.paintRetry > 2.5) { this.paintRetry = this.t; loadImage(A.paint, A.paintSrc + '&r=' + Math.floor(this.t)); }
+    return true;
+  },
   state: 'boot', t: 0, areas: {}, area: null, player: null, parts: new Parts(),
   cam: { x: 0, y: 0 }, shake: 0, hitstop: 0, dialog: null, fade: null, slide: null, room: 0,
   raised: null, menu: 0, banner: null, flies: [], view: 'title', pending: null,
@@ -314,6 +320,7 @@ const G = {
   // ---------- boucle ----------
   update(dt) {
     this.t += dt; Music.update(this, dt);
+    if (this.paintMissing()) return; // le fond peint n'est pas encore là : on attend (et on le redemande) plutôt que d'afficher l'ancienne carte
     if (this.state === 'play' || this.state === 'fish') Effects.update(dt);
     // boss vaincus : bestiaire + matériau rare pour la forge (deux)
     if (this.area && this.state === 'play') for (const e of this.area.ents) {
@@ -436,6 +443,7 @@ const G = {
       this.drawFade(); return; // menus du titre : on touche directement l'écran, pas de pad virtuel
     }
     if (this.view === 'end') { this.drawEnd(); this.drawFade(); return; }
+    if (this.paintMissing()) { ptext('Chargement de la carte…', W / 2, H / 2 - 4, { size: 9, align: 'center', color: '#d9bf8c' }); R(W / 2 - 30, H / 2 + 10, 60, 2, '#2a2438'); R(W / 2 - 30, H / 2 + 10, Math.round(60 * ((this.t * 0.6) % 1)), 2, '#ffd860'); return; }
     if (this.view === 'credits') { this.drawCredits(); this.drawFade(); return; }
     this.drawWorld();
     if (!this.isMontage && !(this.state === 'cut' && this.cut) && (this.lb || 0) < 0.3) this.drawHUD(); // pas d'interface pendant les cinématiques

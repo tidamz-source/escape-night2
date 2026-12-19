@@ -231,7 +231,7 @@ function carteArea(C, old) {
   if (C.name) A.name = C.name;
   if (C.dark != null) A.carteDark = C.dark; // niveau de nuit réglé dans l'atelier
   if (C.id === 'camp' && typeof CAMP_FIRE !== 'undefined') { const f = (C.objets || []).find(o => /fire|feu/i.test(o.src)); if (f) { CAMP_FIRE.x = f.x + f.w * f.s / 2; CAMP_FIRE.y = f.base - 8; if (old) old.dawn = { x: CAMP_FIRE.x, y: CAMP_FIRE.y + 40, dir: 'up' }; } } // le feu de camp posé dans l'atelier
-  A.paint = 'carte_' + C.id; A.bushSpots = []; A.props = [];
+  A.paint = 'carte_' + C.id; A.paintSrc = `assets/cartes/${C.id}/${C.fond}?v=${VERSION}`; A.bushSpots = []; A.props = [];
   A.fine = carteFine(C, g); A.fineTS = CARTE_FTS;
   A.syncTiles = () => pontSync(A, C); // appelé par la cible du pont-levis
   A.ponts = C.ponts || []; A.pontUnder = false;
