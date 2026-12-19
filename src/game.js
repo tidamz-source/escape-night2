@@ -352,6 +352,8 @@ const G = {
   },
   updatePlay(dt) {
     if (this.pending) { this.playPending(); return; }
+    // filet : un enfant libéré dont les retrouvailles n'ont pas été jouées (partie quittée pendant la cinématique) → on les rejoue au village
+    if (this.area && this.area.id === 'royaume') for (let n = 1; n <= 5; n++) if (SAVE['freed' + n] && !SAVE['v' + n + 'done']) { this.playReunion(n); return; }
     if (Input.pressed('start')) { SFX.menu(); this.state = 'pause'; this.pauseAt = performance.now(); Input.lastTap = null; this.ptab = 0; this.psel = 0; this.menu = 0; return; }
     if (this.hitstop > 0) { this.hitstop -= dt; return; }
     if (this.shake > 0) this.shake -= dt;
