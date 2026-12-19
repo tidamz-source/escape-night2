@@ -262,7 +262,7 @@ class KeyDoor {
   constructor(x, y, flag) { this.x = x; this.y = y; this.flag = flag; this.w = 32; this.h = 32; this.solid = true; this.t = 0; this.light = { r: 30, c: 'rgba(255,207,122,' }; }
   get dead() { return !!SAVE[this.flag]; }
   canInteract() { return true; }
-  interact(G) { if (Keys.get() > 0) this.unlock(G); else { SFX.locked(); G.say([{ text: 'Une porte fermée par un gros cadenas. Il faut une petite clé.' }]); } }
+  interact(G) { if (this.need && !this.need.ok()) { SFX.locked(); G.say(this.need.msg); return; } if (Keys.get() > 0) this.unlock(G); else { SFX.locked(); G.say([{ text: 'Une porte fermée par un gros cadenas. Il faut une petite clé.' }]); } }
   unlock(G) {
     Keys.add(-1); SAVE[this.flag] = true; persist(); SFX.door(); G.shake = 0.3;
     G.parts.burst(this.x, this.y - 16, 22, { c: ['#8a5a2c', '#5a3418', '#e0b850', '#fff'], life: 0.7, smin: 20, smax: 80, r: 2, g: 80 });

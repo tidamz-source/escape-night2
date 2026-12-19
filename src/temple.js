@@ -234,7 +234,7 @@ function buildTempleArea() {
     bossFlag: 'boss4', heartFlag: 'heart5', heartY: 236, paintRooms: Object.fromEntries(TEMPLE_PAINTED.map(n => [n, TEMPLE_LOW.includes(n) ? () => 'temple_' + n + (SAVE.waterLow ? '_bas' : '') : 'temple_' + n])),
     rooms: { entry: [2, 3], arena: [1, 3], fountain: [0, 3], palmes: [3, 3], hub: [2, 2], dive: [1, 2], east: [3, 2], bigkey: [2, 1], gallery: [1, 1], cascade: [3, 1], boss: [2, 0] },
     entry: 'entry', boss: 'boss',
-    links: [['entry', 'arena', { arena: true, at: 'b' }], ['arena', 'fountain'], ['entry', 'palmes', { key: 'templeDoor1' }], ['entry', 'hub'], ['hub', 'dive'], ['hub', 'east'], ['hub', 'bigkey', { key: 'templeDoor2' }], ['bigkey', 'gallery'], ['bigkey', 'cascade'], ['bigkey', 'boss', { big: true }]],
+    links: [['entry', 'arena', { arena: true, at: 'b' }], ['arena', 'fountain'], ['entry', 'palmes', { key: 'templeDoor1' }], ['entry', 'hub'], ['hub', 'dive'], ['hub', 'east'], ['hub', 'bigkey', { key: 'templeDoor2', need: { ok: () => Inventory.has('palmes'), msg: [{ text: 'Le cadenas est noyé sous les algues et un filet d\'eau : impossible d\'y glisser la clé.' }, { who: 'Lumi', text: 'La salle derrière la porte de l\'est cache peut-être de quoi nager… Commence par là !' }] } }], ['bigkey', 'gallery'], ['bigkey', 'cascade'], ['bigkey', 'boss', { big: true }]],
     tiles(room) {
       room('entry').rect(9, 3, 12, 4, 'w');
       const p = room('palmes'); p.rect(5, 3, 20, 11, 'w'); p.rect(13, 7, 4, 3, '_');
@@ -269,7 +269,7 @@ function buildTempleArea() {
       A.syncTiles();
     },
     arenas: { arena: arenaStd('arenaT'), cascade: { flag: 'arenaTBK', when(G) { const rr = G.roomRect(); return G.player.x > rr.x + 11 * TS && G.player.x < rr.x + 18 * TS; }, onStart(G) { G.banner = { text: 'Le Crabe géant', t: 2 }; } }, boss: bossArena('boss4', 'La Reine des remous') },
-    migrate() { if (SAVE.templeBigKey) SAVE.arenaTBK = true; },
+    migrate() { if (SAVE.templeBigKey) SAVE.arenaTBK = true; if (SAVE.templeDoor2 && !SAVE.templeDoor1 && !Inventory.has('palmes')) SAVE.templeDoor1 = true; }, // anciennes parties : la clé a servi à l'autre porte, on ouvre celle des palmes
     make(n, L, h) {
       const { mk } = h, pot = (x, y) => h.pot(n, x, y);
       if (n === 'entry') L.push(pot(4, 13), pot(25, 13), mk(Crab, n, 6, 10), mk(Crab, n, 23, 10), mk(Eel, n, 12, 4), mk(Eel, n, 18, 5));

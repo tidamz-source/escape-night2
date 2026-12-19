@@ -195,7 +195,7 @@ function makeDungeon(spec) {
       const side = d.dir === 'N' ? (host === d.a ? 'N' : 'S') : (host === d.a ? 'E' : 'W');
       const p = h.door(host, side), vert = d.dir === 'N';
       let e = null;
-      if (d.door.key) e = new KeyDoor(p.x, p.y, d.door.key);
+      if (d.door.key) { e = new KeyDoor(p.x, p.y, d.door.key); if (d.door.need) e.need = d.door.need; }
       else if (d.door.big) e = new BigKeyDoor(p.x, p.y, spec.id);
       else if (d.door.crack) e = new CrackedWall(p.x, p.y, d.door.crack);
       else if (d.door.seal) e = new SealGate(p.x, p.y);
