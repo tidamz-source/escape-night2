@@ -421,7 +421,7 @@ function carteRecaleLac(A, C) {
     else if (e instanceof Sign && /Temple englouti/.test(JSON.stringify(e.lines))) { e.x = 33 * TS; e.y = 48 * TS + 12; }
     else if (e instanceof Sign && /Défilé/.test(JSON.stringify(e.lines))) { e.x = 6 * TS; e.y = 26 * TS + 12; }
     else if (typeof Relay !== 'undefined' && e instanceof Relay) { e.x = 40 * TS; e.y = 8 * TS + 12; }
-    else if (!e.ghost && !e.isHouse && !(typeof Eel !== 'undefined' && e instanceof Eel) && !(e instanceof CarteObj)) { const [x, y] = free(e.x, e.y); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
+    else if (!e.ghost && !e.isHouse && !(typeof Eel !== 'undefined' && e instanceof Eel) && !(typeof DiveSpot !== 'undefined' && e instanceof DiveSpot) && !(e instanceof CarteObj)) { const [x, y] = free(e.x, e.y); e.x = x; e.y = y; if (e.sx != null) { e.sx = x; e.sy = y; } }
     keep.push(e);
   }
   A.ents = keep;

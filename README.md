@@ -27,6 +27,7 @@ PWA jouable en paysage sur mobile, ordinateur et manette.
 - **Donjon 6, le Château de Minuit** (défilé au sud-ouest du lac, éboulement à faire sauter) : 4 × 3 salles, horloges qui figent la salle, une aile par outil pour les cinq sceaux, le Chevalier Minuit (Papa ensorcelé), le Roi Minuit en 3 phases, le lever du soleil, le retour au camping et le générique.
 
 ## Version 8 : la grande mise à jour
+- **8.46.5** : le filet du pêcheur réapparaît au fond du lac (bassin sud-ouest, près du temple) : la carte peinte le repoussait sur la berge.
 - **8.46.4** : Temple englouti : la porte de la grande clé reste fermée tant qu’on n’a pas les palmes (on ne peut plus finir le donjon sans elles) ; les anciennes parties bloquées retrouvent l’accès à la salle des palmes.
 - **8.46.3** : le journal ne reste plus bloqué sur « Retrouver Amandine » : si les retrouvailles ont été interrompues, elles se rejouent en revenant au village (vaut pour tous les enfants libérés).
 - **8.46.2** : retour de Mamie au village, c'est Lumi qui remarque les deux lanternes (l'autre enfant parlait alors qu'il était encore prisonnier).
