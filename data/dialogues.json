@@ -588,10 +588,8 @@
    "faceOf": "claudine"
   },
   {
-   "who": "{enfant1}",
-   "text": "Deux lanternes sur la tour-horloge ! Il est deux heures du matin.",
-   "face": "smile",
-   "faceOf": "enfant1"
+   "who": "Lumi",
+   "text": "Deux lanternes sur la tour-horloge ! Il est deux heures du matin."
   },
   {
    "who": "Lumi",
