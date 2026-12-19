@@ -336,6 +336,7 @@ function carteSpot(A, x, y, taken, avoid = []) {
   for (let r = 0; r < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || bad(A.tile(tx0 + dx, ty0 + dy))) continue;
     const px = r ? (tx0 + dx) * TS + 8 : x, py = r ? (ty0 + dy) * TS + 12 : y;
+    if (A.fine && blocked(A, { x: px - 6, y: py - 8, w: 12, h: 8 }, null, { noEnts: true })) continue; // eau ou décor peint (collisions fines)
     if (!taken.some(q => !q.isHouse && !(q instanceof CarteObj) && Math.hypot(q.x - px, q.y - py) < 14) && !avoid.some(a => Math.hypot(a.x - px, a.y - py) < a.r)) return [px, py];
   }
   return carteFree(A, x, y);

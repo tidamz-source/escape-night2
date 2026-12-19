@@ -27,7 +27,7 @@ function blocked(area, b, self, opts = {}) {
     for (let ty = fy0; ty <= fy1; ty++) for (let tx = fx0; tx <= fx1; tx++) { const t = (F[ty] && F[ty][tx]) || '#'; if (SOLID.has(t) && !(opts.swim && t === '~')) return true; }
     if (opts.noExit) for (let ty = Math.floor(b.y / TS); ty <= Math.floor((b.y + b.h - 0.01) / TS); ty++) for (let tx = Math.floor(b.x / TS); tx <= Math.floor((b.x + b.w - 0.01) / TS); tx++) { const t = area.tile(tx, ty); if (EXITS.has(t) || t === 'g') return true; }
     for (const p of area.props) if (p.solid && rectHit(b, { x: p.x - p.fw / 2, y: p.y - p.fh, w: p.fw, h: p.fh })) return true;
-    for (const e of area.ents) if (e !== self && e.solid && !e.dead && rectHit(b, boxOf(e))) return true;
+    if (!opts.noEnts) for (const e of area.ents) if (e !== self && e.solid && !e.dead && rectHit(b, boxOf(e))) return true;
     return false;
   }
   const x0 = Math.floor(b.x / TS), x1 = Math.floor((b.x + b.w - 0.01) / TS), y0 = Math.floor(b.y / TS), y1 = Math.floor((b.y + b.h - 0.01) / TS);

@@ -261,8 +261,13 @@ class Peddler {
 }
 function peddlerSpawn(A) {
   const f = SAVE.fragments || 0, s = PEDDLER_SPOTS[Math.min(6, f)]; if (!s || s[0] !== A.id || SAVE.boss6) return;
-  A.ents.push(new Peddler(s[1] * TS, s[2] * TS));
-  if (SQ.st('dette') === 1 || SQ.st('dette') === 2) A.ents.push(new Creditor(s[1] * TS + 70, s[2] * TS + 10)); // le créancier rôde
+  let x = s[1] * TS, y = s[2] * TS;
+  if (A.fine && typeof carteSpot === 'function') { // zone peinte : on reste dans la carte, sur une case libre, loin des portes
+    const avoid = (A.houses || []).map(h => ({ x: h.x, y: h.y + 8, r: 36 }));
+    [x, y] = carteSpot(A, clamp(x, 3 * TS, A.w - 3 * TS), clamp(y, 3 * TS, A.h - 3 * TS), A.ents, avoid);
+  }
+  A.ents.push(new Peddler(x, y));
+  if (SQ.st('dette') === 1 || SQ.st('dette') === 2) { let cx = x + 70, cy = y + 10; if (A.fine && typeof carteSpot === 'function') [cx, cy] = carteSpot(A, cx, cy, A.ents); A.ents.push(new Creditor(cx, cy)); } // le créancier rôde
 }
 
 // ===== 6. revendre et échanger =====
@@ -374,7 +379,7 @@ class OreRock {
 function spawnResources(A) {
   const spec = { collines: [['herbe', 9]], foret: [['champignons', 9]], montagne: [['ore', 6]], terres: [['ore', 3]] }[A.id]; if (!spec) return;
   const free = [];
-  for (let y = 4; y < A.g.length - 4; y++) for (let x = 4; x < A.g[0].length - 4; x++) if (A.g[y][x] === '.' && A.g[y + 1][x] === '.' && A.g[y][x + 1] === '.') free.push([x, y]);
+  for (let y = 4; y < A.g.length - 4; y++) for (let x = 4; x < A.g[0].length - 4; x++) if (A.g[y][x] === '.' && A.g[y + 1][x] === '.' && A.g[y][x + 1] === '.' && !(A.fine && blocked(A, { x: x * TS, y: y * TS + 2, w: TS, h: TS + 4 }, null, { noEnts: true }))) free.push([x, y]); // zones peintes : pas dans un arbre, une maison ou l'eau
   for (const [kind, n] of spec) for (let i = 0; i < n && free.length; i++) {
     const [x, y] = free.splice(Math.floor(Math.random() * free.length), 1)[0];
     if (kind === 'ore') A.ents.push(new OreRock(x * TS + 8, y * TS + 12));

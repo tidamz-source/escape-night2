@@ -150,7 +150,7 @@ const PAGES = [
   ['montagne', 44, 22, 'Une feuille du grimoire : « Il demanda aux gnomes une machine pour arrêter le temps. Les gnomes refusèrent. Alors il alla trouver l\'horloger de la tour. »'],
   ['lac', 10, 40, 'Une feuille du grimoire : « L\'horloger refusa aussi. Furieux, le roi brisa la pierre du soleil, cœur de l\'horloge, et la cacha. Il était minuit. Il le resta. »'],
   ['cote', 34, 30, 'Une feuille du grimoire : « Le roi ne vieillit plus. Mais sans soleil, il dut voler la lumière des autres pour vivre. On l\'appela le Roi Minuit. »'],
-  ['terres', 48, 20, 'Une feuille du grimoire : « Son frère partit vers l\'ouest chercher le soleil, et ne revint jamais. On dit que le roi l\'attend encore, chaque nuit, sur les remparts. »'],
+  ['terres', 53, 22, 'Une feuille du grimoire : « Son frère partit vers l\'ouest chercher le soleil, et ne revint jamais. On dit que le roi l\'attend encore, chaque nuit, sur les remparts. »'],
 ];
 const Pages = {
   n: () => PAGES.filter((p, i) => SAVE['page' + i]).length,
@@ -396,7 +396,7 @@ function buildPhareFloor(n) {
       const put = (kind, tx, ty, o) => { const f = new Furniture(tx * TS, ty * TS, kind, o); if (IMG.map_phare1) f.draw = () => {}; this.ents.push(f); }; // peint sur le fond : on garde seulement la collision
       put('bed', 8, 3.6, { blanket: '#3a5a8a' }); put('table', 12, 6.6, { candle: true }); put('lamp', 10.5, 3); put('nets', 2.5, 5); put('barrel', 17, 8.4);
     }
-    if (n > 1 && SQ.st('phare') < 4) for (let i = 0; i < Math.min(4, n); i++) this.ents.push(new Crab((5 + i * 3.5) * TS, (6 + (i % 2) * 3) * TS));
+    if (n > 1 && SQ.st('phare') < 4) [[4.5, 6], [10.5, 9.5], [13.5, 6], [16, 8.5]].slice(0, Math.min(4, n)).forEach(([x, y]) => this.ents.push(new Crab(x * TS, y * TS))); // entre les caisses peintes
     if (n === 5) this.ents.push(new PhareLamp(10 * TS, 5 * TS));
     this.ents.push(new Sign((down + 3) * TS, (h - 2) * TS, [{ text: `« Étage ${n} sur 5. »` }]));
   };
@@ -558,7 +558,7 @@ const Proces = {
       A.ents.push(new NPC(33 * TS + 8, 38 * TS, { sq: 'filou', look: 'filou', speed: 22, fn: G => G.say([say('Filou', SQ.st('proces') === 2 ? 'Krrr ! (Filou est tout content.)' : 'Krrr… (Filou baisse les oreilles. Il a l\'air triste, et il sent la mûre.)')]) }));
       if (SQ.st('proces') === 1) {
         A.ents.push(villager2('bastien', 27 * TS + 8, 32 * TS), villager2('pervenche', 44 * TS + 8, 22 * TS));
-        for (const [k, x, y] of [['plume', 16.9, 40.7], ['mures', 9.5, 11.2]]) if (!(SAVE.procC || {})[k]) A.ents.push(new ClueSpot(x * TS, y * TS, k));
+        for (const [k, x, y] of [['plume', 16.9, 42.7], ['mures', 9.5, 11.2]]) if (!(SAVE.procC || {})[k]) A.ents.push(new ClueSpot(x * TS, y * TS, k));
         if (!(SAVE.procC || {}).nid) A.ents.push(new CrowNest(44.6 * TS, 17.8 * TS)); // le nid du corbeau, en haut du grand arbre au nord
       }
     }
@@ -624,7 +624,7 @@ function sqSpawn(A) {
   Gerard.spawn(A); Proces.spawn(A); Peche.spawn(A);
   if (SQ.st('livre') === 1) PAGES.forEach(([z, x, y, txt], i) => { if (z === A.id && !SAVE['page' + i]) A.ents.push(new QuestThing(x * TS + 8, y * TS + 8, 'page' + i, 'page', () => [{ text: txt }, { text: `Feuille du grimoire : ${Pages.n()} / 7.` }])); });
   if (A.id === 'royaume') {
-    A.ents.push(new Ghost(9 * TS, 24 * TS + 8));
+    A.ents.push(new Ghost(9 * TS, 23 * TS + 8)); // sur le pont de la rivière (carte peinte)
     if (SAVE.ermiteMoved) { A.ents.push(new NPC(20 * TS + 8, 13 * TS, { look: 'ermite', quest: 'ombres' })); A.ents.push(new Furniture(23 * TS, 14 * TS, 'table', { candle: true }), new Furniture(21.4 * TS, 14.6 * TS, 'stool'), new Furniture(24.6 * TS, 14.6 * TS, 'stool')); }
   }
   if (A.id === 'cote') {
