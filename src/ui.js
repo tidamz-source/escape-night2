@@ -750,6 +750,7 @@ const UIMixin = {
   drawOver() {
     const a = clamp(this.overT, 0, 1); R(0, 0, W, H, `rgba(10,2,8,${0.85 * a})`);
     const v = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 280); v.addColorStop(0, 'rgba(90,10,20,0)'); v.addColorStop(1, `rgba(90,10,20,${0.5 * a})`); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+    { const P = this.player, tag = P && heroAct(SAVE.hero, 'die', 'right'); if (tag) { ell(W / 2, 206, 26, 5, `rgba(0,0,0,${0.5 * a})`); drawHeroAct(SAVE.hero, tag, W / 2, 207, 0, 1.6, a); } } // le héros à terre, sous le menu
     if (this.overT < 0.6) return;
     gtext(Story.fmt('{hero} a eu trop peur…'), W / 2, 66, 30, { colors: ['#ffb0a8', UIC.redL, UIC.red] });
     flourish(W / 2 - 90, 104, 180, 'gem');

@@ -247,6 +247,13 @@ class Peddler {
   }
   update(dt) { this.t += dt; }
   draw() {
+    const im = IMG.npc_colporteur;
+    if (im) { // sprite PixelLab, vue de côté : le colporteur pousse sa charrette
+      const k = 0.85, w = im.width * k, h = im.height * k;
+      ell(this.x + 2, this.y, 22, 4, 'rgba(0,0,0,.35)');
+      smoothOn(); ctx.drawImage(im, half(this.x - w / 2), half(this.y - (47 / im.height) * h + 1), w, h); smoothOff();
+      return;
+    }
     ell(this.x, this.y, 24, 5, 'rgba(0,0,0,.35)');
     hi(this.x, this.y, false, () => {
       // l'âne

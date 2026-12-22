@@ -8,6 +8,8 @@ os.chdir(os.path.join(os.path.dirname(__file__), '..', '..'))
 DIRS = {'south': 'down', 'north': 'up', 'west': 'left', 'east': 'right', 'south-east': 'down_right', 'south-west': 'down_left', 'north-east': 'up_right', 'north-west': 'up_left'}
 MIRROR = {'west': 'east', 'east': 'west', 'south-west': 'south-east', 'south-east': 'south-west', 'north-east': 'north-west', 'north-west': 'north-east', 'south': None, 'north': None}
 W = H = 48
+# actions en plus de la marche : (préfixe du tag, morceau du nom de dossier PixelLab, durée d'une image en ms)
+ACTIONS = [('attack', 'attack', 45), ('hurt', 'damage', 55), ('lift', 'lift', 90), ('cheer', 'celebrat', 90), ('die', 'die', 400)]
 def build(hero):
     src = f'assets/src/{hero}/Idle'
     rot = {}
@@ -41,6 +43,35 @@ def build(hero):
         for j, f in enumerate(walk):
             sheet.paste(f, ((j + 1) * W, r * H)); fr[f'walk_{name}{j}'] = {'frame': {'x': (j + 1) * W, 'y': r * H, 'w': W, 'h': H}, 'duration': 110 if len(walk) > 2 else 140}
         tags.append({'name': f'walk_{name}', 'from': n, 'to': n + len(walk) - 1, 'direction': 'forward'}); n += len(walk)
+    # actions : images PixelLab entières, rangées sous la marche. Le perso y est centré (marge (taille - 48) / 2),
+    # pieds à marge + 46 : on note ce décalage image par image (« foot ») pour qu'il reste posé sur son ombre.
+    rowsA = []
+    for key, pat, ms in ACTIONS:
+        folder = next((f for f in sorted(glob.glob(f'assets/src/{hero}/*')) if os.path.isdir(f) and pat in os.path.basename(f).lower()), None)
+        if not folder: continue
+        anim = next(iter(glob.glob(f'{folder}/animations/*')), None)
+        F = {}
+        for d in DIRS:
+            fs = sorted(glob.glob(f'{anim}/{d}/*.png')) if anim else []
+            if fs: F[d] = [Image.open(f).convert('RGBA') for f in fs]
+            elif not anim and os.path.exists(f'{folder}/rotations/{d}.png'):  # pose fixe (KO) : le bas du corps sur la ligne des pieds
+                im = Image.open(f'{folder}/rotations/{d}.png').convert('RGBA'); bb = im.getbbox(); c = Image.new('RGBA', (W, H)); c.paste(im, (0, 46 - bb[3])); F[d] = [c]
+        for d in DIRS:
+            if d not in F and MIRROR[d] in F: F[d] = [ImageOps.mirror(f) for f in F[MIRROR[d]]]
+        for d, name in DIRS.items():
+            if d in F: rowsA.append((f'{key}_{name}', F[d], ms))
+    if rowsA:
+        aw = max([sheet.width] + [sum(f.width for f in L) for _, L, _ in rowsA]); ah = sum(L[0].height for _, L, _ in rowsA)
+        big = Image.new('RGBA', (aw, sheet.height + ah)); big.paste(sheet, (0, 0)); y = sheet.height; sheet = big
+        for tag, L, ms in rowsA:
+            x = 0
+            for j, f in enumerate(L):
+                sheet.paste(f, (x, y)); pad = (f.width - W) // 2
+                rect = {'x': x, 'y': y, 'w': f.width, 'h': f.height}
+                if f.width != W: rect['foot'] = f.height - (pad + 46)
+                fr[f'{tag}{j}'] = {'frame': rect, 'duration': ms}; x += f.width
+            tags.append({'name': tag, 'from': n, 'to': n + len(L) - 1, 'direction': 'forward'}); n += len(L); y += L[0].height
+        print(hero, 'actions', sorted({t.split('_')[0] for t, _, _ in rowsA}))
     sheet.save(f'assets/{hero}.png')
     json.dump({'frames': fr, 'meta': {'image': f'{hero}.png', 'size': {'w': sheet.width, 'h': sheet.height}, 'scale': '1.4', 'foot': 2, 'frameTags': tags}}, open(f'assets/{hero}.json', 'w'), indent=1)
     print(hero, 'poses', len(rot), 'marches', {DIRS[d]: len(v) for d, v in walks.items()})

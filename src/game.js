@@ -324,7 +324,7 @@ const G = {
     if (this.state === 'play' || this.state === 'fish') Effects.update(dt);
     // boss vaincus : bestiaire + matériau rare pour la forge (deux)
     if (this.area && this.state === 'play') for (const e of this.area.ents) {
-      if (e.isBoss && e.state === 'dying' && !e.rewarded) { e.rewarded = true; Bestiary.kill(e); const m = { GreatShadow: 'pierre_lune', GreatOwl: 'plume_duc', IronMole: 'acier_gnome', WhirlQueen: 'ecaille_reine', IronKnight: 'poudre', MidnightKnight: 'eclat_ombre' }[e.constructor.name]; if (m) { const cls = e.constructor.name; if (!SAVE['bossMat_' + cls]) { SAVE.bossLoot = SAVE.bossLoot || {}; SAVE.bossLoot[cls] = { area: this.area.id, room: e.room, x: Math.round(e.x), y: Math.round(e.y), mat: m }; persist(); this.area.ents.push(new BossLoot(e.x, e.y, m, cls, e.room)); } } }
+      if (e.isBoss && e.state === 'dying' && !e.rewarded) { e.rewarded = true; this.player.cheerAt = this.t; Bestiary.kill(e); const m = { GreatShadow: 'pierre_lune', GreatOwl: 'plume_duc', IronMole: 'acier_gnome', WhirlQueen: 'ecaille_reine', IronKnight: 'poudre', MidnightKnight: 'eclat_ombre' }[e.constructor.name]; if (m) { const cls = e.constructor.name; if (!SAVE['bossMat_' + cls]) { SAVE.bossLoot = SAVE.bossLoot || {}; SAVE.bossLoot[cls] = { area: this.area.id, room: e.room, x: Math.round(e.x), y: Math.round(e.y), mat: m }; persist(); this.area.ents.push(new BossLoot(e.x, e.y, m, cls, e.room)); } } }
       if (e.isEnemy && !e.dead && (this.seenT = (this.seenT || 0) + 0) >= 0 && this.inRoom(e) && dist(e.x, e.y, this.player.x, this.player.y) < 160) Bestiary.seen(e);
     }
     // soin progressif : les cœurs se remplissent un par un

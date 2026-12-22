@@ -126,7 +126,7 @@ class Player {
     if (this.inv > 0 || this.roll > 0 || this.dive > 0 || this.riding || G.state !== 'play' || G.debug) return; // menu debug : invincible
     if (Effects.on('def')) dmg = dmg > 1 ? Math.ceil(dmg / 2) : (Math.random() < 0.5 ? 0 : 1); // bouillon de pierre
     if (this.bonusHp > 0) { const a = Math.min(this.bonusHp, dmg); this.bonusHp -= a; dmg -= a; } // cœur doré
-    this.hp -= dmg; this.inv = 1.1; SFX.hurt(); G.shake = 0.25; G.hitstop = 0.06; LumiFx.onHurt(G); Soupe.onHurt();
+    this.hp -= dmg; this.inv = 1.1; this.hurtAt = G.t; SFX.hurt(); G.shake = 0.25; G.hitstop = 0.06; LumiFx.onHurt(G); Soupe.onHurt();
     const a = Math.atan2(this.y - 8 - fy, this.x - fx); this.kb = { x: Math.cos(a) * 170, y: Math.sin(a) * 170, t: 0.16 };
     this.atk = 0;
     if (this.hp <= 0) { this.hp = 0; G.gameOver(); }
@@ -307,25 +307,35 @@ class Player {
   }
   draw() {
     if (this.fallT > 0) { const k = this.fallT / 0.55; ctx.save(); ctx.translate(this.x, this.y); ctx.rotate((1 - k) * 3); ctx.scale(k, k); ctx.translate(-this.x, -this.y); drawHero(SAVE.hero, this.x, this.y, this.dir, false, G.t); ctx.restore(); return; }
-    if (this.inv > 0 && Math.floor(this.inv * 20) % 2) return;
+    const d8 = this.look && this.look.split('_').includes(this.dir) ? this.look : this.dir, hid = SAVE.hero;
+    if (G.state === 'over' && heroAct(hid, 'die', this.dir)) return; // à terre : dessinée par-dessus le voile du game over
+    const hurtTag = this.hurtAt != null && G.t - this.hurtAt < 0.5 && !this.swimming && !this.riding ? heroAct(hid, 'hurt', d8) : null; // animation de dégâts (si la planche l'a)
+    if (this.inv > 0 && !hurtTag && Math.floor(this.inv * 20) % 2) return;
     if (this.edgeT > 0) { ctx.save(); ctx.translate(Math.sin(G.t * 40) * 1.2, 0); this.edgeT = -this.edgeT; this.draw(); this.edgeT = -this.edgeT; ctx.restore(); return; } // il vacille quand il force au bord du vide
     if (this.swimming && !this.pull) { const lk = this.look && this.look.split('_').includes(this.dir) && heroHasDir(SAVE.hero, this.look) ? this.look : this.dir; drawSwimmer(SAVE.hero, this.x, this.y, lk, this.anim, this.dive > 0, this.moving); return; }
     if (this.riding) { drawHero(SAVE.hero, this.x, this.y - 6, 'down', false, G.t); return; }
     ell(this.x, this.y - 0.5, 7, 2.6, 'rgba(0,0,0,.42)');
     const attacking = this.atk > 0;
+    const swordTag = attacking && !(this.spinT > 0) && (SAVE.inv.weapon === 'epee_bois' || SAVE.inv.weapon === 'epee_fer') ? heroAct(hid, 'attack', d8) : null; // l'épée est dans le dessin
     const [vx, vy] = DV[this.dir], lunge = attacking ? 1.5 : 0;
     const p = attacking ? 1 - this.atk / ATK_TIME : 0;
-    if (attacking && this.dir === 'up') this.drawBranch(p);
+    if (attacking && !swordTag && this.dir === 'up') this.drawBranch(p);
     if ((this.shootT > 0 || this.hooking) && this.dir === 'up') this.drawSling();
     if (this.roll > 0) { const k = 1 - this.roll / 0.3; ctx.save(); ctx.translate(this.x, this.y - 8); ctx.rotate(Math.sign(this.rollV[0] || 1) * k * Math.PI * 2); ctx.translate(-this.x, -this.y + 8); }
     const holding = this.holding && !attacking;
     if (holding && this.dir === 'up') this.drawBranch(0.3125);
     const look = !attacking && !holding && this.look && this.look.split('_').includes(this.dir) && heroHasDir(SAVE.hero, this.look) ? this.look : this.dir;
-    drawHero(SAVE.hero, this.x + vx * lunge, this.y + vy * lunge, look, (this.moving && !attacking) || this.roll > 0, this.moving ? this.anim : G.t);
+    const R_ = G.raised, liftTag = R_ && !this.moving && !attacking && this.roll <= 0 ? heroAct(hid, 'lift', 'down') : null;
+    const cheerTag = !liftTag && this.cheerAt != null && G.t - this.cheerAt < 2 && !this.moving && !attacking && this.roll <= 0 ? heroAct(hid, 'cheer', 'down') : null;
+    if (swordTag) drawHeroAct(hid, swordTag, this.x, this.y, p * heroActLen(hid, swordTag));
+    else if (hurtTag) drawHeroAct(hid, hurtTag, this.x, this.y, (G.t - this.hurtAt) / 0.055);
+    else if (liftTag) drawHeroAct(hid, liftTag, this.x, this.y, (1.6 - R_.t) / 0.09);
+    else if (cheerTag) drawHeroAct(hid, cheerTag, this.x, this.y, ((G.t - this.cheerAt) / 0.09) % heroActLen(hid, cheerTag));
+    else drawHero(SAVE.hero, this.x + vx * lunge, this.y + vy * lunge, look, (this.moving && !attacking) || this.roll > 0, this.moving ? this.anim : G.t);
     if (this.roll > 0) ctx.restore();
     // (le bouclier ne se dessine plus sur le héros : il ressemblait à une sacoche sur sa hanche ; il protège toujours)
     if (this.spinT > 0) { ctx.save(); ctx.strokeStyle = 'rgba(220,250,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); const a0 = (0.3 - this.spinT) / 0.3 * Math.PI * 2; ctx.arc(this.x, this.y - 8, 24, a0, a0 + Math.PI * 1.3); ctx.stroke(); ctx.restore(); }
-    if (attacking && this.dir !== 'up') this.drawBranch(p);
+    if (attacking && !swordTag && this.dir !== 'up') this.drawBranch(p);
     if (holding && this.dir !== 'up') this.drawBranch(0.3125); // épée tendue devant, prête à tournoyer
     if ((this.shootT > 0 || this.hooking) && this.dir !== 'up') this.drawSling();
   }

@@ -29,25 +29,25 @@
         },
         "animations": {
           "walking": {
-            "south-east": [
-              "Idle/animations/walking/south-east/frame_000.png",
-              "Idle/animations/walking/south-east/frame_001.png",
-              "Idle/animations/walking/south-east/frame_002.png",
-              "Idle/animations/walking/south-east/frame_003.png",
-              "Idle/animations/walking/south-east/frame_004.png",
-              "Idle/animations/walking/south-east/frame_005.png",
-              "Idle/animations/walking/south-east/frame_006.png",
-              "Idle/animations/walking/south-east/frame_007.png"
+            "north-east": [
+              "Idle/animations/walking/north-east/frame_000.png",
+              "Idle/animations/walking/north-east/frame_001.png",
+              "Idle/animations/walking/north-east/frame_002.png",
+              "Idle/animations/walking/north-east/frame_003.png",
+              "Idle/animations/walking/north-east/frame_004.png",
+              "Idle/animations/walking/north-east/frame_005.png",
+              "Idle/animations/walking/north-east/frame_006.png",
+              "Idle/animations/walking/north-east/frame_007.png"
             ],
-            "south": [
-              "Idle/animations/walking/south/frame_000.png",
-              "Idle/animations/walking/south/frame_001.png",
-              "Idle/animations/walking/south/frame_002.png",
-              "Idle/animations/walking/south/frame_003.png",
-              "Idle/animations/walking/south/frame_004.png",
-              "Idle/animations/walking/south/frame_005.png",
-              "Idle/animations/walking/south/frame_006.png",
-              "Idle/animations/walking/south/frame_007.png"
+            "east": [
+              "Idle/animations/walking/east/frame_000.png",
+              "Idle/animations/walking/east/frame_001.png",
+              "Idle/animations/walking/east/frame_002.png",
+              "Idle/animations/walking/east/frame_003.png",
+              "Idle/animations/walking/east/frame_004.png",
+              "Idle/animations/walking/east/frame_005.png",
+              "Idle/animations/walking/east/frame_006.png",
+              "Idle/animations/walking/east/frame_007.png"
             ],
             "north": [
               "Idle/animations/walking/north/frame_000.png",
@@ -59,6 +59,16 @@
               "Idle/animations/walking/north/frame_006.png",
               "Idle/animations/walking/north/frame_007.png"
             ],
+            "south-west": [
+              "Idle/animations/walking/south-west/frame_000.png",
+              "Idle/animations/walking/south-west/frame_001.png",
+              "Idle/animations/walking/south-west/frame_002.png",
+              "Idle/animations/walking/south-west/frame_003.png",
+              "Idle/animations/walking/south-west/frame_004.png",
+              "Idle/animations/walking/south-west/frame_005.png",
+              "Idle/animations/walking/south-west/frame_006.png",
+              "Idle/animations/walking/south-west/frame_007.png"
+            ],
             "north-west": [
               "Idle/animations/walking/north-west/frame_000.png",
               "Idle/animations/walking/north-west/frame_001.png",
@@ -69,15 +79,523 @@
               "Idle/animations/walking/north-west/frame_006.png",
               "Idle/animations/walking/north-west/frame_007.png"
             ],
+            "south": [
+              "Idle/animations/walking/south/frame_000.png",
+              "Idle/animations/walking/south/frame_001.png",
+              "Idle/animations/walking/south/frame_002.png",
+              "Idle/animations/walking/south/frame_003.png",
+              "Idle/animations/walking/south/frame_004.png",
+              "Idle/animations/walking/south/frame_005.png",
+              "Idle/animations/walking/south/frame_006.png",
+              "Idle/animations/walking/south/frame_007.png"
+            ],
+            "south-east": [
+              "Idle/animations/walking/south-east/frame_000.png",
+              "Idle/animations/walking/south-east/frame_001.png",
+              "Idle/animations/walking/south-east/frame_002.png",
+              "Idle/animations/walking/south-east/frame_003.png",
+              "Idle/animations/walking/south-east/frame_004.png",
+              "Idle/animations/walking/south-east/frame_005.png",
+              "Idle/animations/walking/south-east/frame_006.png",
+              "Idle/animations/walking/south-east/frame_007.png"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "character": {
+        "id": "3b1dde44-0283-40c6-8248-df0977aa0e99",
+        "name": "attack with a sword",
+        "prompt": "pixel art full body character, young girl around 13 years old, auburn brown hair parted in the middle and tied back in a low ponytail, fair skin, round black-framed glasses, light brown eyes, subtle confident smile, oversized dark green hoodie with white drawstrings, light blue jeans, dark sneakers, gripping a steel sword in one hand, front view, clean dark outline, soft cel shading, 16-bit RPG style, transparent background",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-22T18:29:45.748852+00:00"
+      },
+      "folder": "attack_with_a_sword",
+      "frames": {
+        "rotations": {
+          "south": "attack_with_a_sword/rotations/south.png",
+          "south-east": "attack_with_a_sword/rotations/south-east.png",
+          "east": "attack_with_a_sword/rotations/east.png",
+          "north-east": "attack_with_a_sword/rotations/north-east.png",
+          "north": "attack_with_a_sword/rotations/north.png",
+          "north-west": "attack_with_a_sword/rotations/north-west.png",
+          "west": "attack_with_a_sword/rotations/west.png",
+          "south-west": "attack_with_a_sword/rotations/south-west.png"
+        },
+        "animations": {
+          "swinging_sword": {
+            "north-east": [
+              "attack_with_a_sword/animations/swinging_sword/north-east/frame_000.png",
+              "attack_with_a_sword/animations/swinging_sword/north-east/frame_001.png",
+              "attack_with_a_sword/animations/swinging_sword/north-east/frame_002.png",
+              "attack_with_a_sword/animations/swinging_sword/north-east/frame_003.png",
+              "attack_with_a_sword/animations/swinging_sword/north-east/frame_004.png",
+              "attack_with_a_sword/animations/swinging_sword/north-east/frame_005.png",
+              "attack_with_a_sword/animations/swinging_sword/north-east/frame_006.png",
+              "attack_with_a_sword/animations/swinging_sword/north-east/frame_007.png",
+              "attack_with_a_sword/animations/swinging_sword/north-east/frame_008.png"
+            ],
+            "west": [
+              "attack_with_a_sword/animations/swinging_sword/west/frame_000.png",
+              "attack_with_a_sword/animations/swinging_sword/west/frame_001.png",
+              "attack_with_a_sword/animations/swinging_sword/west/frame_002.png",
+              "attack_with_a_sword/animations/swinging_sword/west/frame_003.png",
+              "attack_with_a_sword/animations/swinging_sword/west/frame_004.png",
+              "attack_with_a_sword/animations/swinging_sword/west/frame_005.png",
+              "attack_with_a_sword/animations/swinging_sword/west/frame_006.png",
+              "attack_with_a_sword/animations/swinging_sword/west/frame_007.png",
+              "attack_with_a_sword/animations/swinging_sword/west/frame_008.png"
+            ],
+            "north-west": [
+              "attack_with_a_sword/animations/swinging_sword/north-west/frame_000.png",
+              "attack_with_a_sword/animations/swinging_sword/north-west/frame_001.png",
+              "attack_with_a_sword/animations/swinging_sword/north-west/frame_002.png",
+              "attack_with_a_sword/animations/swinging_sword/north-west/frame_003.png",
+              "attack_with_a_sword/animations/swinging_sword/north-west/frame_004.png",
+              "attack_with_a_sword/animations/swinging_sword/north-west/frame_005.png",
+              "attack_with_a_sword/animations/swinging_sword/north-west/frame_006.png",
+              "attack_with_a_sword/animations/swinging_sword/north-west/frame_007.png",
+              "attack_with_a_sword/animations/swinging_sword/north-west/frame_008.png"
+            ],
+            "south": [
+              "attack_with_a_sword/animations/swinging_sword/south/frame_000.png",
+              "attack_with_a_sword/animations/swinging_sword/south/frame_001.png",
+              "attack_with_a_sword/animations/swinging_sword/south/frame_002.png",
+              "attack_with_a_sword/animations/swinging_sword/south/frame_003.png",
+              "attack_with_a_sword/animations/swinging_sword/south/frame_004.png",
+              "attack_with_a_sword/animations/swinging_sword/south/frame_005.png",
+              "attack_with_a_sword/animations/swinging_sword/south/frame_006.png",
+              "attack_with_a_sword/animations/swinging_sword/south/frame_007.png",
+              "attack_with_a_sword/animations/swinging_sword/south/frame_008.png"
+            ],
             "east": [
-              "Idle/animations/walking/east/frame_000.png",
-              "Idle/animations/walking/east/frame_001.png",
-              "Idle/animations/walking/east/frame_002.png",
-              "Idle/animations/walking/east/frame_003.png",
-              "Idle/animations/walking/east/frame_004.png",
-              "Idle/animations/walking/east/frame_005.png",
-              "Idle/animations/walking/east/frame_006.png",
-              "Idle/animations/walking/east/frame_007.png"
+              "attack_with_a_sword/animations/swinging_sword/east/frame_000.png",
+              "attack_with_a_sword/animations/swinging_sword/east/frame_001.png",
+              "attack_with_a_sword/animations/swinging_sword/east/frame_002.png",
+              "attack_with_a_sword/animations/swinging_sword/east/frame_003.png",
+              "attack_with_a_sword/animations/swinging_sword/east/frame_004.png",
+              "attack_with_a_sword/animations/swinging_sword/east/frame_005.png",
+              "attack_with_a_sword/animations/swinging_sword/east/frame_006.png",
+              "attack_with_a_sword/animations/swinging_sword/east/frame_007.png",
+              "attack_with_a_sword/animations/swinging_sword/east/frame_008.png"
+            ],
+            "south-east": [
+              "attack_with_a_sword/animations/swinging_sword/south-east/frame_000.png",
+              "attack_with_a_sword/animations/swinging_sword/south-east/frame_001.png",
+              "attack_with_a_sword/animations/swinging_sword/south-east/frame_002.png",
+              "attack_with_a_sword/animations/swinging_sword/south-east/frame_003.png",
+              "attack_with_a_sword/animations/swinging_sword/south-east/frame_004.png",
+              "attack_with_a_sword/animations/swinging_sword/south-east/frame_005.png",
+              "attack_with_a_sword/animations/swinging_sword/south-east/frame_006.png",
+              "attack_with_a_sword/animations/swinging_sword/south-east/frame_007.png",
+              "attack_with_a_sword/animations/swinging_sword/south-east/frame_008.png"
+            ],
+            "north": [
+              "attack_with_a_sword/animations/swinging_sword/north/frame_000.png",
+              "attack_with_a_sword/animations/swinging_sword/north/frame_001.png",
+              "attack_with_a_sword/animations/swinging_sword/north/frame_002.png",
+              "attack_with_a_sword/animations/swinging_sword/north/frame_003.png",
+              "attack_with_a_sword/animations/swinging_sword/north/frame_004.png",
+              "attack_with_a_sword/animations/swinging_sword/north/frame_005.png",
+              "attack_with_a_sword/animations/swinging_sword/north/frame_006.png",
+              "attack_with_a_sword/animations/swinging_sword/north/frame_007.png",
+              "attack_with_a_sword/animations/swinging_sword/north/frame_008.png"
+            ],
+            "south-west": [
+              "attack_with_a_sword/animations/swinging_sword/south-west/frame_000.png",
+              "attack_with_a_sword/animations/swinging_sword/south-west/frame_001.png",
+              "attack_with_a_sword/animations/swinging_sword/south-west/frame_002.png",
+              "attack_with_a_sword/animations/swinging_sword/south-west/frame_003.png",
+              "attack_with_a_sword/animations/swinging_sword/south-west/frame_004.png",
+              "attack_with_a_sword/animations/swinging_sword/south-west/frame_005.png",
+              "attack_with_a_sword/animations/swinging_sword/south-west/frame_006.png",
+              "attack_with_a_sword/animations/swinging_sword/south-west/frame_007.png",
+              "attack_with_a_sword/animations/swinging_sword/south-west/frame_008.png"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "character": {
+        "id": "9e44f53a-587a-4a33-834a-09dbeb93a9c5",
+        "name": "die",
+        "prompt": "pixel art full body character, young girl around 13 years old, auburn brown hair parted in the middle and tied back in a low ponytail, fair skin, round black-framed glasses, light brown eyes, subtle confident smile, oversized dark green hoodie with white drawstrings, light blue jeans, dark sneakers, standing straight, arms relaxed down along the body, front view, symmetrical neutral pose, clean dark outline, soft cel shading, 16-bit RPG style, transparent background",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-22T18:30:03.457761+00:00"
+      },
+      "folder": "die",
+      "frames": {
+        "rotations": {
+          "south": "die/rotations/south.png",
+          "south-east": "die/rotations/south-east.png",
+          "east": "die/rotations/east.png",
+          "north-east": "die/rotations/north-east.png",
+          "north": "die/rotations/north.png",
+          "north-west": "die/rotations/north-west.png",
+          "west": "die/rotations/west.png",
+          "south-west": "die/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    },
+    {
+      "character": {
+        "id": "35a96cae-6ed9-4864-a57d-bdd16a0ba27e",
+        "name": "she lifts both hands",
+        "prompt": "pixel art full body character, young girl around 13 years old, auburn brown hair parted in the middle and tied back in a low ponytail, fair skin, round black-framed glasses, light brown eyes, subtle confident smile, oversized dark green hoodie with white drawstrings, light blue jeans, dark sneakers, standing straight, arms relaxed down along the body, front view, symmetrical neutral pose, clean dark outline, soft cel shading, 16-bit RPG style, transparent background",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-22T18:34:21.771154+00:00"
+      },
+      "folder": "she_lifts_both_hands",
+      "frames": {
+        "rotations": {
+          "south": "she_lifts_both_hands/rotations/south.png",
+          "south-east": "she_lifts_both_hands/rotations/south-east.png",
+          "east": "she_lifts_both_hands/rotations/east.png",
+          "north-east": "she_lifts_both_hands/rotations/north-east.png",
+          "north": "she_lifts_both_hands/rotations/north.png",
+          "north-west": "she_lifts_both_hands/rotations/north-west.png",
+          "west": "she_lifts_both_hands/rotations/west.png",
+          "south-west": "she_lifts_both_hands/rotations/south-west.png"
+        },
+        "animations": {
+          "Camille_top-down_chibi_pixel_art_hero_front_view_s": {
+            "north": [
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north/frame_000.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north/frame_001.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north/frame_002.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north/frame_003.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north/frame_004.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north/frame_005.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north/frame_006.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north/frame_007.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north/frame_008.png"
+            ],
+            "north-west": [
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-west/frame_000.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-west/frame_001.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-west/frame_002.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-west/frame_003.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-west/frame_004.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-west/frame_005.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-west/frame_006.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-west/frame_007.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-west/frame_008.png"
+            ],
+            "east": [
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/east/frame_000.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/east/frame_001.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/east/frame_002.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/east/frame_003.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/east/frame_004.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/east/frame_005.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/east/frame_006.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/east/frame_007.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/east/frame_008.png"
+            ],
+            "north-east": [
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-east/frame_000.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-east/frame_001.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-east/frame_002.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-east/frame_003.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-east/frame_004.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-east/frame_005.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-east/frame_006.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-east/frame_007.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/north-east/frame_008.png"
+            ],
+            "south": [
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south/frame_000.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south/frame_001.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south/frame_002.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south/frame_003.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south/frame_004.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south/frame_005.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south/frame_006.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south/frame_007.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south/frame_008.png"
+            ],
+            "west": [
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/west/frame_000.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/west/frame_001.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/west/frame_002.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/west/frame_003.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/west/frame_004.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/west/frame_005.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/west/frame_006.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/west/frame_007.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/west/frame_008.png"
+            ],
+            "south-east": [
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south-east/frame_000.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south-east/frame_001.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south-east/frame_002.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south-east/frame_003.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south-east/frame_004.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south-east/frame_005.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south-east/frame_006.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south-east/frame_007.png",
+              "she_lifts_both_hands/animations/Camille_top-down_chibi_pixel_art_hero_front_view_s/south-east/frame_008.png"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "character": {
+        "id": "d37a7e35-5706-4428-835b-3fe74396f101",
+        "name": "taking damage",
+        "prompt": "pixel art full body character, young girl around 13 years old, auburn brown hair parted in the middle and tied back in a low ponytail, fair skin, round black-framed glasses, light brown eyes, subtle confident smile, oversized dark green hoodie with white drawstrings, light blue jeans, dark sneakers, standing straight, arms relaxed down along the body, front view, symmetrical neutral pose, clean dark outline, soft cel shading, 16-bit RPG style, transparent background",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-22T18:34:56.649769+00:00"
+      },
+      "folder": "taking_damage",
+      "frames": {
+        "rotations": {
+          "south": "taking_damage/rotations/south.png",
+          "south-east": "taking_damage/rotations/south-east.png",
+          "east": "taking_damage/rotations/east.png",
+          "north-east": "taking_damage/rotations/north-east.png",
+          "north": "taking_damage/rotations/north.png",
+          "north-west": "taking_damage/rotations/north-west.png",
+          "west": "taking_damage/rotations/west.png",
+          "south-west": "taking_damage/rotations/south-west.png"
+        },
+        "animations": {
+          "taking_damage": {
+            "north-west": [
+              "taking_damage/animations/taking_damage/north-west/frame_000.png",
+              "taking_damage/animations/taking_damage/north-west/frame_001.png",
+              "taking_damage/animations/taking_damage/north-west/frame_002.png",
+              "taking_damage/animations/taking_damage/north-west/frame_003.png",
+              "taking_damage/animations/taking_damage/north-west/frame_004.png",
+              "taking_damage/animations/taking_damage/north-west/frame_005.png",
+              "taking_damage/animations/taking_damage/north-west/frame_006.png",
+              "taking_damage/animations/taking_damage/north-west/frame_007.png",
+              "taking_damage/animations/taking_damage/north-west/frame_008.png"
+            ],
+            "south": [
+              "taking_damage/animations/taking_damage/south/frame_000.png",
+              "taking_damage/animations/taking_damage/south/frame_001.png",
+              "taking_damage/animations/taking_damage/south/frame_002.png",
+              "taking_damage/animations/taking_damage/south/frame_003.png",
+              "taking_damage/animations/taking_damage/south/frame_004.png",
+              "taking_damage/animations/taking_damage/south/frame_005.png",
+              "taking_damage/animations/taking_damage/south/frame_006.png",
+              "taking_damage/animations/taking_damage/south/frame_007.png",
+              "taking_damage/animations/taking_damage/south/frame_008.png"
+            ],
+            "north-east": [
+              "taking_damage/animations/taking_damage/north-east/frame_000.png",
+              "taking_damage/animations/taking_damage/north-east/frame_001.png",
+              "taking_damage/animations/taking_damage/north-east/frame_002.png",
+              "taking_damage/animations/taking_damage/north-east/frame_003.png",
+              "taking_damage/animations/taking_damage/north-east/frame_004.png",
+              "taking_damage/animations/taking_damage/north-east/frame_005.png",
+              "taking_damage/animations/taking_damage/north-east/frame_006.png",
+              "taking_damage/animations/taking_damage/north-east/frame_007.png",
+              "taking_damage/animations/taking_damage/north-east/frame_008.png"
+            ],
+            "west": [
+              "taking_damage/animations/taking_damage/west/frame_000.png",
+              "taking_damage/animations/taking_damage/west/frame_001.png",
+              "taking_damage/animations/taking_damage/west/frame_002.png",
+              "taking_damage/animations/taking_damage/west/frame_003.png",
+              "taking_damage/animations/taking_damage/west/frame_004.png",
+              "taking_damage/animations/taking_damage/west/frame_005.png",
+              "taking_damage/animations/taking_damage/west/frame_006.png",
+              "taking_damage/animations/taking_damage/west/frame_007.png",
+              "taking_damage/animations/taking_damage/west/frame_008.png"
+            ],
+            "north": [
+              "taking_damage/animations/taking_damage/north/frame_000.png",
+              "taking_damage/animations/taking_damage/north/frame_001.png",
+              "taking_damage/animations/taking_damage/north/frame_002.png",
+              "taking_damage/animations/taking_damage/north/frame_003.png",
+              "taking_damage/animations/taking_damage/north/frame_004.png",
+              "taking_damage/animations/taking_damage/north/frame_005.png",
+              "taking_damage/animations/taking_damage/north/frame_006.png",
+              "taking_damage/animations/taking_damage/north/frame_007.png",
+              "taking_damage/animations/taking_damage/north/frame_008.png"
+            ],
+            "south-west": [
+              "taking_damage/animations/taking_damage/south-west/frame_000.png",
+              "taking_damage/animations/taking_damage/south-west/frame_001.png",
+              "taking_damage/animations/taking_damage/south-west/frame_002.png",
+              "taking_damage/animations/taking_damage/south-west/frame_003.png",
+              "taking_damage/animations/taking_damage/south-west/frame_004.png",
+              "taking_damage/animations/taking_damage/south-west/frame_005.png",
+              "taking_damage/animations/taking_damage/south-west/frame_006.png",
+              "taking_damage/animations/taking_damage/south-west/frame_007.png",
+              "taking_damage/animations/taking_damage/south-west/frame_008.png"
+            ],
+            "south-east": [
+              "taking_damage/animations/taking_damage/south-east/frame_000.png",
+              "taking_damage/animations/taking_damage/south-east/frame_001.png",
+              "taking_damage/animations/taking_damage/south-east/frame_002.png",
+              "taking_damage/animations/taking_damage/south-east/frame_003.png",
+              "taking_damage/animations/taking_damage/south-east/frame_004.png",
+              "taking_damage/animations/taking_damage/south-east/frame_005.png",
+              "taking_damage/animations/taking_damage/south-east/frame_006.png",
+              "taking_damage/animations/taking_damage/south-east/frame_007.png",
+              "taking_damage/animations/taking_damage/south-east/frame_008.png"
+            ],
+            "east": [
+              "taking_damage/animations/taking_damage/east/frame_000.png",
+              "taking_damage/animations/taking_damage/east/frame_001.png",
+              "taking_damage/animations/taking_damage/east/frame_002.png",
+              "taking_damage/animations/taking_damage/east/frame_003.png",
+              "taking_damage/animations/taking_damage/east/frame_004.png",
+              "taking_damage/animations/taking_damage/east/frame_005.png",
+              "taking_damage/animations/taking_damage/east/frame_006.png",
+              "taking_damage/animations/taking_damage/east/frame_007.png",
+              "taking_damage/animations/taking_damage/east/frame_008.png"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "character": {
+        "id": "22bb75ee-1099-4e43-8380-6d0d1194acee",
+        "name": "Celebrating, jumping",
+        "prompt": "pixel art full body character, young girl around 13 years old, auburn brown hair parted in the middle and tied back in a low ponytail, fair skin, round black-framed glasses, light brown eyes, subtle confident smile, oversized dark green hoodie with white drawstrings, light blue jeans, dark sneakers, standing straight, arms relaxed down along the body, front view, symmetrical neutral pose, clean dark outline, soft cel shading, 16-bit RPG style, transparent background",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-22T18:37:58.068619+00:00"
+      },
+      "folder": "Celebrating_jumping",
+      "frames": {
+        "rotations": {
+          "south": "Celebrating_jumping/rotations/south.png",
+          "south-east": "Celebrating_jumping/rotations/south-east.png",
+          "east": "Celebrating_jumping/rotations/east.png",
+          "north-east": "Celebrating_jumping/rotations/north-east.png",
+          "north": "Celebrating_jumping/rotations/north.png",
+          "north-west": "Celebrating_jumping/rotations/north-west.png",
+          "west": "Celebrating_jumping/rotations/west.png",
+          "south-west": "Celebrating_jumping/rotations/south-west.png"
+        },
+        "animations": {
+          "celebration_with_joy_and_jumping": {
+            "north-east": [
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-east/frame_000.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-east/frame_001.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-east/frame_002.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-east/frame_003.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-east/frame_004.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-east/frame_005.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-east/frame_006.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-east/frame_007.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-east/frame_008.png"
+            ],
+            "north-west": [
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-west/frame_000.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-west/frame_001.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-west/frame_002.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-west/frame_003.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-west/frame_004.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-west/frame_005.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-west/frame_006.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-west/frame_007.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north-west/frame_008.png"
+            ],
+            "south": [
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south/frame_000.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south/frame_001.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south/frame_002.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south/frame_003.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south/frame_004.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south/frame_005.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south/frame_006.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south/frame_007.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south/frame_008.png"
+            ],
+            "south-east": [
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-east/frame_000.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-east/frame_001.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-east/frame_002.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-east/frame_003.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-east/frame_004.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-east/frame_005.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-east/frame_006.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-east/frame_007.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-east/frame_008.png"
+            ],
+            "west": [
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/west/frame_000.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/west/frame_001.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/west/frame_002.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/west/frame_003.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/west/frame_004.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/west/frame_005.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/west/frame_006.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/west/frame_007.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/west/frame_008.png"
+            ],
+            "east": [
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/east/frame_000.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/east/frame_001.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/east/frame_002.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/east/frame_003.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/east/frame_004.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/east/frame_005.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/east/frame_006.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/east/frame_007.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/east/frame_008.png"
+            ],
+            "north": [
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north/frame_000.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north/frame_001.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north/frame_002.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north/frame_003.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north/frame_004.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north/frame_005.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north/frame_006.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north/frame_007.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/north/frame_008.png"
+            ],
+            "south-west": [
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-west/frame_000.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-west/frame_001.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-west/frame_002.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-west/frame_003.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-west/frame_004.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-west/frame_005.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-west/frame_006.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-west/frame_007.png",
+              "Celebrating_jumping/animations/celebration_with_joy_and_jumping/south-west/frame_008.png"
             ]
           }
         }
@@ -85,5 +603,5 @@
     }
   ],
   "export_version": "3.1",
-  "export_date": "2026-10-30T12:42:40.324375"
+  "export_date": "2026-12-22T18:53:26.492034"
 }
