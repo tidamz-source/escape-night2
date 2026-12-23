@@ -27,6 +27,7 @@ PWA jouable en paysage sur mobile, ordinateur et manette.
 - **Donjon 6, le Château de Minuit** (défilé au sud-ouest du lac, éboulement à faire sauter) : 4 × 3 salles, horloges qui figent la salle, une aile par outil pour les cinq sceaux, le Chevalier Minuit (Papa ensorcelé), le Roi Minuit en 3 phases, le lever du soleil, le retour au camping et le générique.
 
 ## Version 8 : la grande mise à jour
+- **8.46.9** : sur mobile, les choix des dialogues (Acheter / Vendre / Rien…) se règlent au stick et se valident avec A (B = dernier choix) ; dans le menu pause, A et B marchent aussi. Grappin des Prés et des Dunes : le poteau de la rive est sorti de l’eau et on atterrit bien sur la terre ferme dans les deux sens.
 - **8.46.8** : quand on joue Cam, Papa s’appelle Dam dans tous les dialogues, le journal et les objets de la maison.
 - **8.46.7** : Camille reçoit ses animations PixelLab : attaque à l’épée (8 directions, l’épée est dans le dessin), dégâts, objet brandi, joie après un boss, KO sur l’écran de game over, et la marche dessinée dans 7 directions. Nouveau colporteur avec sa charrette (vue de côté).
 - **8.46.6** : tour complet des cartes peintes : cueillettes et minerai ne tombent plus dans un arbre, une maison ou l’eau ; les bêtes replacées évitent l’eau ; colporteur et créancier toujours sur une case libre (la Forêt le mettait hors carte) ; page du grimoire des Terres sortie de l’étang ; fantôme sur le pont ; indice de la plume dégagé de la porte du berger ; crabes du phare sortis des caisses.

@@ -328,7 +328,7 @@ function carteRecalePres(A, C) {
     keep.push(e);
   }
   A.ents = keep;
-  A.ents.push(new Post(488, 364), new Post(488, 292)); // le grappin : de la rive sud à l'îlot (et retour)
+  A.ents.push(new Post(488, 398), new Post(488, 292)); // le grappin : de la rive sud à l'îlot (et retour)
 }
 // case libre (herbe ou chemin) la plus proche de (x, y) où rien d'autre n'est déjà posé
 function carteSpot(A, x, y, taken, avoid = []) {
@@ -406,7 +406,7 @@ function carteRecaleDunes(A, C) {
     keep.push(e);
   }
   A.ents = keep;
-  A.ents.push(new Post(456, 302), new Post(522, 302)); // le grappin : de la rive ouest à l'îlot (et retour)
+  A.ents.push(new Post(424, 302), new Post(536, 302)); // le grappin : de la rive ouest à l'îlot (et retour)
 }
 // le Lac refait dans l'atelier : les énigmes de l'ancienne carte (grappin, éboulement) suivent le nouveau décor
 function carteRecaleLac(A, C) {

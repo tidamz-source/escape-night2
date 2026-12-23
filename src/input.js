@@ -130,7 +130,15 @@ cv.addEventListener('touchstart', e => {
   e.preventDefault(); audioUnlock(); Input.padVisible = true;
   for (const t of e.changedTouches) {
     const p = toInternal(t.clientX, t.clientY), role = roleFor(p);
-    if (menuMode()) { Input.touches.set(t.identifier, { role, x: p.x, y: p.y, menu: true }); Input.hover = { x: p.x, y: p.y }; continue; }
+    if (menuMode()) {
+      // le stick et les boutons A / B marchent aussi dans les menus ; ailleurs, on touche l'option du doigt
+      const pads = G.state === 'dialog' || G.state === 'pause'; // là où le pad est affiché par-dessus le jeu
+      if (G.state === 'dialog' && role === 'pad' && dist(p.x, p.y, PAD.x, PAD.y) < PAD.r * 1.8) { Input.touches.set(t.identifier, { role, x: p.x, y: p.y }); stickStart(p); continue; }
+      const onBtn = pads && ((role === 'a' && dist(p.x, p.y, BTN.a.x, BTN.a.y) < BTN.a.r + 8) || (role === 'b' && dist(p.x, p.y, BTN.b.x, BTN.b.y) < BTN.b.r + 8));
+      Input.touches.set(t.identifier, { role, x: p.x, y: p.y, menu: true, btn: onBtn });
+      if (!onBtn) Input.hover = { x: p.x, y: p.y };
+      continue;
+    }
     Input.touches.set(t.identifier, { role, x: p.x, y: p.y }); Input.lastTap = { x: p.x, y: p.y, time: performance.now() };
     const closeX = G.state === 'pause' && p.x > W - 34 && p.y < 32; // croix de fermeture du menu
     if (role !== 'pad' && !closeX && !['title', 'slots', 'heroes'].includes(G.state)) Input.tapRoles.add(role);
@@ -151,7 +159,8 @@ function endTouch(e) {
   e.preventDefault();
   for (const t of e.changedTouches) {
     const s = Input.touches.get(t.identifier);
-    if (s && s.menu) {
+    if (s && s.menu && s.btn) { const p = toInternal(t.clientX, t.clientY); if (roleFor(p) === s.role) Input.tapRoles.add(s.role); } // A / B relâché sur le bouton : valider / retour
+    else if (s && s.menu) {
       const p = toInternal(t.clientX, t.clientY); Input.lastTap = { x: p.x, y: p.y, time: performance.now() };
       if ((s.role === 'b' || s.role === 'cycle') && roleFor(p) === s.role && !['title', 'slots', 'heroes'].includes(G.state)) Input.tapRoles.add(s.role);
     } else if (s && s.role === 'pad') stickEnd();
