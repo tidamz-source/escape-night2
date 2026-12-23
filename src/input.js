@@ -133,7 +133,7 @@ cv.addEventListener('touchstart', e => {
     if (menuMode()) {
       // le stick et les boutons A / B marchent aussi dans les menus ; ailleurs, on touche l'option du doigt
       const pads = G.state === 'dialog' || G.state === 'pause'; // là où le pad est affiché par-dessus le jeu
-      if (G.state === 'dialog' && role === 'pad' && dist(p.x, p.y, PAD.x, PAD.y) < PAD.r * 1.8) { Input.touches.set(t.identifier, { role, x: p.x, y: p.y }); stickStart(p); continue; }
+      if (pads && role === 'pad' && dist(p.x, p.y, PAD.x, PAD.y) < PAD.r * 1.8) { Input.touches.set(t.identifier, { role, x: p.x, y: p.y }); stickStart(p); continue; }
       const onBtn = pads && ((role === 'a' && dist(p.x, p.y, BTN.a.x, BTN.a.y) < BTN.a.r + 8) || (role === 'b' && dist(p.x, p.y, BTN.b.x, BTN.b.y) < BTN.b.r + 8));
       Input.touches.set(t.identifier, { role, x: p.x, y: p.y, menu: true, btn: onBtn });
       if (!onBtn) Input.hover = { x: p.x, y: p.y };
