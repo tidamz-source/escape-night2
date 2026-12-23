@@ -87,7 +87,7 @@ class MidnightKnight extends Enemy {
 class PapaNPC { // Papa, délivré (dans la salle du Chevalier Minuit)
   constructor(x, y) { this.x = x; this.y = y; this.w = 12; this.h = 6; this.solid = true; this.t = 0; }
   canInteract() { return true; }
-  interact(G) { if (this.talkId) { G.say(Story.talk(this.talkId)); return; } G.say(Story.lines([{ who: 'Papa', text: SAVE.papaFreed ? 'Le Roi est dans la salle d\'à côté. Je te suis, {hero}.' : 'Ouh là… ma tête.', faceOf: 'papa' }])); }
+  interact(G) { if (this.talkId) { G.say(Story.talk(this.talkId)); return; } G.say(Story.lines([{ who: '{papa}', text: SAVE.papaFreed ? 'Le Roi est dans la salle d\'à côté. Je te suis, {hero}.' : 'Ouh là… ma tête.', faceOf: 'papa' }])); }
   update(dt) { this.t += dt; }
   draw() { ell(this.x, this.y, 8, 3, 'rgba(0,0,0,.35)'); drawPapa(this.x, this.y, 'down', false, this.t); }
 }

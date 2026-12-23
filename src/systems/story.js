@@ -4,7 +4,7 @@ const Story = {
   flag(k) { if (k === 'slingshot') return Inventory.has('lance_pierre'); if (['frisbee', 'grappin', 'palmes', 'petards'].includes(k)) return Inventory.has(k); return !!SAVE[k]; },
   set(k) { SAVE[k] = true; persist(); Bus.emit('story:advanced', { flag: k }); },
   cond(c) { if (!c) return true; return c.split('&').every(t => { t = t.trim(); const neg = t[0] === '!'; const v = this.flag(neg ? t.slice(1) : t); return neg ? !v : v; }); },
-  names() { return { hero: Heroes.name(SAVE.hero), enfant1: Heroes.name(Heroes.captive(1)), enfant2: Heroes.name(Heroes.captive(2)), e: Heroes.def().he === 'elle' ? 'e' : '', merci1: this.merci(1), merci2: this.merci(2) }; },
+  names() { return { hero: Heroes.name(SAVE.hero), enfant1: Heroes.name(Heroes.captive(1)), enfant2: Heroes.name(Heroes.captive(2)), e: Heroes.def().he === 'elle' ? 'e' : '', merci1: this.merci(1), merci2: this.merci(2), papa: SAVE.hero === 'cam' ? 'Dam' : 'Papa' }; }, // avec Cam, le papa s'appelle Dam
   // ce que dit l'enfant libéré : entre Sacha (le grand frère) et Rox (la petite sœur), ça devient une affaire de famille
   merci(n) {
     const c = Heroes.captive(n), h = SAVE.hero;

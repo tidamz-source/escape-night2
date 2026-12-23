@@ -8,12 +8,12 @@ Object.assign(INTERIORS, {
   // ----- le camping -----
   bungalow: { name: 'Le mobile-home', w: 16, h: 10, dark: 0.32, wake: [8.5, 7.2], paint: 'mobil_home', paintWake: [5.6, 6],
     lights: [[4.55, 2.4, 24], [11.7, 5.7, 18], [6, 2.8, 30]], // le lampadaire, la lampe de la table, la fenêtre
-    spots: [[8.5, 6.95, 1.2, [{ text: 'Le sac à dos de Papa. Il est ouvert, et vide.' }]], [3.9, 6.6, 1.4, [{ text: 'Le panier à linge. Il sent encore la crème solaire.' }]]],
+    spots: [[8.5, 6.95, 1.2, [{ text: 'Le sac à dos de {papa}. Il est ouvert, et vide.' }]], [3.9, 6.6, 1.4, [{ text: 'Le panier à linge. Il sent encore la crème solaire.' }]]],
     build(put, at, A) {
     put('window', 4, 2); put('window', 12, 2);
     put('bed', 3, 4.6, { empty: true, blanket: '#c83a4a' }); put('bed', 6, 4.6, { empty: true, blanket: '#3a8a5a' }); put('bed', 10, 4.6, { empty: true, blanket: '#4a6ab0' }); put('bed', 13, 4.6, { empty: true, blanket: '#c8a040' });
     put('rug', 8, 8.2, { color: '#3a5a8a' }); put('table', 12.5, 7.6, { food: true }); put('stool', 11, 8.6); put('stool', 14, 8.6);
-    put('crate', 2, 8.6, { say: [{ text: 'La valise de Papa. Elle est ouverte, et vide.' }] }); put('plant', 2, 6.2);
+    put('crate', 2, 8.6, { say: [{ text: 'La valise de {papa}. Elle est ouverte, et vide.' }] }); put('plant', 2, 6.2);
   } },
   bungalow_b: { name: 'Bungalow', w: 14, h: 9, build(put) { put('bed', 4, 4.6, { empty: true }); put('table', 10, 6.6); } },
   // ----- Bourg-Luciole -----

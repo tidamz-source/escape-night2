@@ -237,7 +237,7 @@ const G = {
         if (c.t > 3.2 && !c.boom) { c.boom = true; SFX.gate(); }
         if (c.t > 3.2) gate.k = clamp((c.t - 3.2) / 1.6, 0, 1);
         if (c.t > 3.6 && Math.random() < dt * 30) this.parts.add({ x: gate.x + rand(-16, 16), y: gate.y - rand(0, 32), vy: rand(20, 60), vx: rand(-30, 30), life: 1, c: pick(['#fff2c0', '#ffe27a', '#fff']), r: 1.5 });
-        if (c.t > 5.4) { SAVE.sealGateOpen = true; SAVE.sealGateSeen = true; persist(); this.cut = null; this.state = 'play'; SFX.secret(); this.say([{ who: 'Lumi', text: 'La grande porte est ouverte ! Papa est juste derrière. Je sens sa lumière… mais elle est toute violette.' }]); }
+        if (c.t > 5.4) { SAVE.sealGateOpen = true; SAVE.sealGateSeen = true; persist(); this.cut = null; this.state = 'play'; SFX.secret(); this.say([{ who: 'Lumi', text: 'La grande porte est ouverte ! {papa} est juste derrière. Je sens sa lumière… mais elle est toute violette.' }]); }
       },
       draw: () => {
         const c = this.cut; if (!c) return;

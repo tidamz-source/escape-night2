@@ -114,7 +114,7 @@
   },
   {
    "if": "!papaFreed",
-   "text": "Délivrer Papa du sort du Roi Minuit."
+   "text": "Délivrer {papa} du sort du Roi Minuit."
   },
   {
    "if": "!boss6",
@@ -135,7 +135,7 @@
   },
   {
    "who": "{hero}",
-   "text": "Les autres lits sont vides. Papa ? Mamie ? Les grands ? Même Goyave n'est plus là !",
+   "text": "Les autres lits sont vides. {papa} ? Mamie ? Les grands ? Même Goyave n'est plus là !",
    "face": "o"
   },
   {
@@ -463,7 +463,7 @@
   },
   {
    "who": "{hero}",
-   "text": "Les autres ont disparu aussi. {enfant1}, {enfant2}, Papa, Mamie, Goyave… Je ne sais pas où ils sont.",
+   "text": "Les autres ont disparu aussi. {enfant1}, {enfant2}, {papa}, Mamie, Goyave… Je ne sais pas où ils sont.",
    "face": "angry"
   },
   {
@@ -722,7 +722,7 @@
   },
   {
    "who": "{hero}",
-   "text": "Il manque encore Goyave et Papa. On y va ensemble ?",
+   "text": "Il manque encore Goyave et {papa}. On y va ensemble ?",
    "face": "smile"
   },
   {
@@ -795,7 +795,7 @@
   },
   {
    "who": "Lumi",
-   "text": "Il ne reste que Papa. Le Château de Minuit est au nord des Terres de Minuit, à l'ouest du Lac."
+   "text": "Il ne reste que {papa}. Le Château de Minuit est au nord des Terres de Minuit, à l'ouest du Lac."
   },
   {
    "who": "Lumi",
@@ -824,7 +824,7 @@
   },
   {
    "who": "{hero}",
-   "text": "Cette voix… Papa ?!",
+   "text": "Cette voix… {papa} ?!",
    "face": "o"
   },
   {
@@ -834,24 +834,24 @@
  ],
  "papaFreed": [
   {
-   "who": "Papa",
+   "who": "{papa}",
    "text": "Hein ? Où suis-je ? {hero} ?!",
    "face": "o",
    "faceOf": "papa"
   },
   {
-   "who": "Papa",
+   "who": "{papa}",
    "text": "J'ai fait un drôle de rêve. Je portais une armure et je criais « Nul ne passe » à tout le monde.",
    "face": "wink",
    "faceOf": "papa"
   },
   {
    "who": "{hero}",
-   "text": "C'était pas un rêve, Papa !",
+   "text": "C'était pas un rêve, {papa} !",
    "face": "angry"
   },
   {
-   "who": "Papa",
+   "who": "{papa}",
    "text": "Bon. Ce Roi Minuit va m'entendre. Je viens avec toi !",
    "face": "angry",
    "faceOf": "papa"
@@ -863,7 +863,7 @@
    "text": "Enfin. L'enfant qui ne dormait pas. Ta lumière sera la dernière que je boirai."
   },
   {
-   "who": "Papa",
+   "who": "{papa}",
    "text": "Personne ne boit la lumière de mes enfants !",
    "face": "angry",
    "faceOf": "papa"
@@ -889,7 +889,7 @@
    "text": "Assez ! Je vais éteindre toutes les lumières !"
   },
   {
-   "who": "Papa",
+   "who": "{papa}",
    "text": "Fais-le tomber, je l'attrape !",
    "face": "angry",
    "faceOf": "papa"
@@ -912,7 +912,7 @@
    "text": "La pierre du soleil ! C'est elle qui manquait à la tour-horloge. Vite, {hero}, rentrons au village !"
   },
   {
-   "who": "Papa",
+   "who": "{papa}",
    "text": "Bravo, {hero}. Allons remettre le temps en marche.",
    "face": "smile",
    "faceOf": "papa"
@@ -946,7 +946,7 @@
    "if": "!theEnd",
    "lines": [
     {
-     "who": "Papa",
+     "who": "{papa}",
      "text": "Le soleil, enfin ! Je n'aurais jamais cru dire ça, mais vivement le camping.",
      "face": "smile",
      "faceOf": "papa"
@@ -956,7 +956,7 @@
   {
    "lines": [
     {
-     "who": "Papa",
+     "who": "{papa}",
      "text": "Le royaume, la faille… On en reparlera au petit-déjeuner, d'accord ?",
      "face": "wink",
      "faceOf": "papa"
@@ -966,7 +966,7 @@
  ],
  "campDawn": [
   {
-   "who": "Papa",
+   "who": "{papa}",
    "text": "Tout le monde est là ? Mamie, Amandine, les enfants… Goyave ?",
    "face": "smile",
    "faceOf": "papa"
